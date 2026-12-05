@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estudio DTE 2027</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="layout">
+<nav id="nav">
+  <div class="brand">DTE <span>2027</span></div>
+  <div class="sub">Japonés y inglés para Yokohama</div>
+  <a href="#hoy">Hoy</a>
+  <h4>Japonés 日本語</h4>
+  <a href="#jlpt">JLPT N5 → N1</a>
+  <a href="#ja-keigo">Keigo 敬語</a>
+  <a href="#ja-frases">Frases de networking</a>
+  <a href="#ja-vocab">Tarjetas (repaso espaciado)</a>
+  <a href="#ja-gram">Gramática N3/N2</a>
+  <a href="#ja-rol">Simulaciones</a>
+  <a href="#ja-lect">Lectura</a>
+  <a href="#ja-pron">Pronunciación</a>
+  <a href="#ja-rec">Libros y recursos</a>
+  <h4>Inglés</h4>
+  <a href="#en-pres">Presentación</a>
+  <a href="#en-qa">Preguntas (Q&amp;A)</a>
+  <a href="#en-vocab">Academic vocabulary</a>
+  <a href="#en-err">Errores frecuentes</a>
+  <a href="#en-pron">Pronunciación</a>
+  <a href="#en-speak">Speaking</a>
+  <h4>Seguimiento</h4>
+  <a href="#progreso">Progreso y ajustes</a>
+</nav>
+<main>
+  <div class="top"><h1 id="title">Hoy</h1>
+    <div class="timer"><span id="tmin">0 min hoy</span><button class="btn" id="tbtn">Iniciar sesión</button></div>
+  </div>
+  <div id="view"></div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<!-- El módulo JLPT va antes de app.js para atender la ruta #jlpt -->
+<script src="data-jlpt.js"></script>
+<script src="data-kanji.js"></script>
+<script src="jlpt.js"></script>
+<script src="data-ja.js"></script>
+<script src="data-en.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

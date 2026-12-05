@@ -1,0 +1,36 @@
+ESTUDIO DTE 2027 — App local de japonés e inglés
+================================================
+
+CÓMO ABRIRLA
+- Doble clic en index.html (Chrome o Edge recomendados).
+- Si el navegador no deja usar el micrófono al abrir el archivo directo,
+  usa iniciar.bat (requiere Python instalado; abre http://localhost:8765).
+- Usa siempre la MISMA forma de abrirla: cada una guarda el progreso por separado.
+
+QUÉ INCLUYE
+Japonés: keigo (transformación, errores, tabla), frases de networking con
+shadowing, tarjetas con repaso espaciado, gramática N3/N2, simulaciones de
+congreso, lecturas, pronunciación (vocal larga, っ, ん) y enlaces a tus libros.
+Inglés: guion y ensayo cronometrado, simulacro de preguntas, vocabulario
+académico, errores típicos de hispanohablantes, acento de palabra y speaking.
+
+VOZ
+La app usa las voces del sistema. Para japonés: Windows > Configuración >
+Hora e idioma > Voz > Agregar voces > Japonés. Edge trae voces en línea.
+
+COPIA DE SEGURIDAD
+Progreso y ajustes > Exportar progreso (hazlo cada semana).
+
+No usa internet ni paquetes de npm: todo es HTML y JavaScript local.
+
+JLPT N5 -> N1 (meta N2)
+Recorrido desde N5 (con hiragana/katakana como punto de partida) hasta N1, con meta N2.
+Incluye los 2211 kanji JLPT (N5 a N1):
+lectura de kanji, palabras compuestas, conjugación de verbos, formar oraciones,
+audio, simulacro por nivel y listas. Su progreso se guarda aparte; usa los
+botones Exportar/Importar de esa pestaña para la copia de seguridad.
+
+CREDITOS DE DATOS
+KANJIDIC2 y JMdict (c) Electronic Dictionary Research and Development Group (EDRDG),
+licencia CC BY-SA 4.0. Niveles JLPT: kanji-data (D. Gouveia, MIT), basado en las
+listas de Jonathan Waller.
