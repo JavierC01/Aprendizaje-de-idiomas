@@ -122,47 +122,7 @@ JA.vocab = [
 ["恐縮","きょうしゅく","sentirse apenado/agradecido"],["拝読","はいどく","leer (humilde)"],["拝聴","はいちょう","escuchar (humilde)"],["貴学","きがく","su universidad"],["本学","ほんがく","nuestra universidad"],["承知","しょうち","entendido (humilde)"],["ご多忙","ごたぼう","muy ocupado (del otro)"],["幸い","さいわい","afortunado; 〜と幸いです"]
 ];
 
-// Gramática N3/N2 (temario de JLPTMatome / JLPT Sensei; ejemplos propios)
-// p, n (nivel), m (significado), f (forma), x (ejemplo), t (traducción), q (pregunta con ＿＿), o (opciones), a (índice)
-JA.grammar = [
-{p:"〜として",n:"N3",m:"como, en calidad de",f:"N＋として",x:"留学生として国際会議に参加します。",t:"Participo en la conferencia como estudiante internacional.",q:"発表者＿＿招待されました。",o:["として","について","によって","にとって"],a:0},
-{p:"〜について",n:"N3",m:"sobre, acerca de",f:"N＋について",x:"斜面の変位について発表します。",t:"Presentaré sobre el desplazamiento de taludes.",q:"今日は画像相関法＿＿説明いたします。",o:["にとって","について","として","に比べて"],a:1},
-{p:"〜によって",n:"N3",m:"según, por (medio/agente)",f:"N＋によって",x:"地域によって降雨量が大きく異なります。",t:"La precipitación varía mucho según la región.",q:"条件＿＿結果が変わります。",o:["によって","にとって","として","のおかげで"],a:0},
-{p:"〜にとって",n:"N3",m:"para (desde el punto de vista de)",f:"N＋にとって",x:"この学会は私にとって大きなチャンスです。",t:"Este congreso es una gran oportunidad para mí.",q:"若手研究者＿＿、海外発表は貴重な経験です。",o:["について","によって","にとって","として"],a:2},
-{p:"〜おかげで",n:"N3",m:"gracias a (positivo)",f:"普通形 / Nの＋おかげで",x:"先生のご指導のおかげで、論文が採択されました。",t:"Gracias a la guía del profesor, el artículo fue aceptado.",q:"皆様のご協力の＿＿、実験を終えることができました。",o:["せいで","おかげで","ために","くせに"],a:1},
-{p:"〜せいで",n:"N3",m:"por culpa de (negativo)",f:"普通形 / Nの＋せいで",x:"雨のせいで、現地計測ができませんでした。",t:"Por la lluvia no pudimos medir en campo.",q:"機材の故障の＿＿、データが取れなかった。",o:["おかげで","せいで","ように","とおりに"],a:1},
-{p:"〜ために",n:"N3",m:"para (finalidad) / debido a",f:"辞書形 / Nの＋ために",x:"早期警報システムを作るために、衛星データを使っています。",t:"Usamos datos satelitales para construir un sistema de alerta temprana.",q:"精度を上げる＿＿、カメラを二台使いました。",o:["ように","ために","ことに","ほど"],a:1},
-{p:"〜ように",n:"N3",m:"para que (estado/potencial)",f:"可能形・ない形＋ように",x:"誰でも使えるように、画面をシンプルにしました。",t:"Simplifiqué la interfaz para que cualquiera pueda usarla.",q:"後ろの席からも見える＿＿、文字を大きくしました。",o:["ために","ように","ことに","ばかりに"],a:1},
-{p:"〜ことになる",n:"N3",m:"se decidió (no por mí) / resulta que",f:"辞書形＋ことになる",x:"来年三月に横浜で発表することになりました。",t:"Se decidió que presentaré en Yokohama en marzo.",q:"審査の結果、口頭で発表する＿＿。",o:["ことにしました","ことになりました","ようにしました","はずでした"],a:1},
-{p:"〜ことにする",n:"N3",m:"decidir (yo)",f:"辞書形＋ことにする",x:"毎晩九時から日本語を勉強することにしました。",t:"Decidí estudiar japonés cada noche desde las 9.",q:"発表の練習を毎日録音する＿＿。",o:["ことになりました","ことにしました","ようになりました","わけです"],a:1},
-{p:"〜はずだ",n:"N3",m:"debería (expectativa lógica)",f:"普通形＋はずだ",x:"昨日送ったので、もうデータは届いているはずです。",t:"La envié ayer, así que ya debería haber llegado.",q:"会場は駅から近いので、すぐ見つかる＿＿。",o:["わけです","はずです","ことです","ものです"],a:1},
-{p:"〜わけではない",n:"N3",m:"no significa que",f:"普通形＋わけではない",x:"この手法が完璧だというわけではありません。",t:"No quiere decir que este método sea perfecto.",q:"英語が話せないという＿＿が、日本語の方が楽です。",o:["はずがありません","わけではありません","ことはありません","ものではありません"],a:1},
-{p:"〜らしい",n:"N3",m:"parece / dicen que",f:"普通形＋らしい",x:"今年の学会は参加者が非常に多いらしいです。",t:"Dicen que este año hay muchísimos asistentes.",q:"明日の基調講演はとても有名な先生＿＿。",o:["らしいです","ようにです","そうにです","みたいにです"],a:0},
-{p:"〜ようになる",n:"N3",m:"llegar a (cambio de capacidad/hábito)",f:"辞書形・可能形＋ようになる",x:"毎日練習したので、敬語が自然に使えるようになりました。",t:"Practiqué a diario y ahora uso keigo con naturalidad.",q:"アプリのおかげで、専門用語がすぐ言える＿＿。",o:["ことになりました","ようになりました","ことにしました","ばかりです"],a:1},
-{p:"〜たばかり",n:"N3",m:"acabar de (subjetivo)",f:"た形＋ばかり",x:"日本に着いたばかりなので、まだ時差ぼけです。",t:"Acabo de llegar a Japón, aún tengo jet lag.",q:"この装置は先月買った＿＿です。",o:["ところ","ばかり","まま","うち"],a:1},
-{p:"〜ところだ",n:"N3",m:"a punto de / en este momento / acabar de",f:"辞書形・ている形・た形＋ところ",x:"今から発表を始めるところです。",t:"Estoy a punto de empezar la presentación.",q:"ちょうど今、資料を送った＿＿です。",o:["ばかり","ところ","うち","まま"],a:1},
-{p:"〜うちに",n:"N3",m:"mientras (aprovechar)",f:"辞書形・ない形・Nの＋うちに",x:"記憶が新しいうちに、メモを整理しておきます。",t:"Ordeno las notas mientras están frescas.",q:"日本にいる＿＿、研究室を見学したいです。",o:["うちに","あいだ","ところに","ばかりに"],a:0},
-{p:"〜ば〜ほど",n:"N3",m:"cuanto más… más…",f:"ば形＋辞書形＋ほど",x:"データが多ければ多いほど、精度が上がります。",t:"Cuantos más datos, más precisión.",q:"練習すれ＿＿するほど、自信がつきます。",o:["ば","と","たら","なら"],a:0},
-{p:"〜に比べて",n:"N3",m:"comparado con",f:"N＋に比べて",x:"従来の手法に比べて、計算時間が半分になりました。",t:"Comparado con el método convencional, el cálculo tarda la mitad.",q:"去年＿＿、参加国が増えました。",o:["に比べて","に応じて","に関して","に沿って"],a:0},
-{p:"〜ようにする",n:"N3",m:"procurar, hacer el esfuerzo de",f:"辞書形・ない形＋ようにする",x:"毎日少しでも日本語で話すようにしています。",t:"Procuro hablar japonés aunque sea un poco cada día.",q:"発表は二十分以内に終わる＿＿。",o:["ことにします","ようにします","ことになります","わけにします"],a:1},
-{p:"〜ことはない",n:"N3",m:"no hace falta",f:"辞書形＋ことはない",x:"そんなに心配することはありませんよ。",t:"No hace falta preocuparse tanto.",q:"質問がわからなくても、慌てる＿＿。",o:["ことはない","わけがない","はずがない","しかない"],a:0},
-{p:"〜しかない",n:"N3",m:"no queda más que",f:"辞書形＋しかない",x:"締め切りは明日なので、今夜終わらせるしかありません。",t:"El plazo es mañana; solo queda terminarlo esta noche.",q:"機材が壊れたので、手で計測する＿＿。",o:["しかない","ことはない","わけではない","ばかりだ"],a:0},
-{p:"〜的",n:"N3",m:"-al, -ico",f:"N＋的（な）",x:"この手法は経済的で、実用的です。",t:"Este método es económico y práctico.",q:"この装置は技術＿＿に優れています。",o:["的","性","化","式"],a:0},
-{p:"〜ておく",n:"N4/N3",m:"hacer de antemano",f:"て形＋おく",x:"発表の前に資料を印刷しておきます。",t:"Imprimo el material antes de la presentación.",q:"質問に備えて、追加のスライドを用意し＿＿。",o:["ておきます","てあります","ています","てしまいます"],a:0},
-{p:"〜てある",n:"N4/N3",m:"estado resultante (alguien lo hizo)",f:"他動詞て形＋ある",x:"会場の入口にポスターが貼ってあります。",t:"En la entrada hay un póster pegado.",q:"受付の机に名札が並べ＿＿。",o:["ておきます","てあります","ています","てみます"],a:1},
-{p:"〜かもしれない",n:"N4/N3",m:"quizá (incertidumbre)",f:"普通形＋かもしれない",x:"この差は計測誤差によるものかもしれません。",t:"Esta diferencia quizá se deba al error de medición.",q:"まだ検証中ですが、季節の影響がある＿＿。",o:["かもしれません","に違いありません","はずです","べきです"],a:0},
-{p:"〜に違いない",n:"N3",m:"seguramente (alta certeza)",f:"普通形＋に違いない",x:"これほど変位が大きいなら、地すべりが進行しているに違いない。",t:"Con tanto desplazamiento, sin duda avanza el deslizamiento.",q:"あれだけ準備したのだから、成功する＿＿。",o:["かもしれない","に違いない","わけがない","ことはない"],a:1},
-{p:"〜にもかかわらず",n:"N2",m:"a pesar de",f:"普通形 / N＋にもかかわらず",x:"雨にもかかわらず、多くの人が会場に来ました。",t:"A pesar de la lluvia, vino mucha gente.",q:"短い期間＿＿、十分なデータが集まりました。",o:["にもかかわらず","によらず","にかけて","に沿って"],a:0},
-{p:"〜に基づいて",n:"N2",m:"basado en",f:"N＋に基づいて",x:"実験結果に基づいて、モデルを改良しました。",t:"Mejoramos el modelo con base en los resultados.",q:"現地調査のデータ＿＿、危険度を評価しました。",o:["に向けて","に基づいて","に際して","に加えて"],a:1},
-{p:"〜に関して",n:"N2",m:"respecto a (formal)",f:"N＋に関して",x:"この点に関しては、後ほど詳しくご説明いたします。",t:"Respecto a este punto, lo explicaré luego en detalle.",q:"費用＿＿は、表3をご覧ください。",o:["に関して","に比べて","にとって","によって"],a:0},
-{p:"〜一方（で）",n:"N2",m:"por otro lado / mientras que",f:"普通形＋一方（で）",x:"コストは低い一方で、精度にはまだ課題があります。",t:"El costo es bajo; por otro lado, la precisión aún tiene retos.",q:"処理は速い＿＿、メモリを多く使います。",o:["一方で","うちに","ばかりか","とおり"],a:0},
-{p:"〜に応じて",n:"N2",m:"según, de acuerdo con",f:"N＋に応じて",x:"降雨量に応じて警報レベルを変えます。",t:"Cambiamos el nivel de alerta según la lluvia.",q:"参加者の人数＿＿、会場を選びます。",o:["に応じて","に比べて","について","にとって"],a:0},
-{p:"〜を通じて",n:"N2",m:"a través de",f:"N＋を通じて",x:"この学会を通じて、多くの研究者と知り合えました。",t:"Gracias a este congreso conocí a muchos investigadores.",q:"共同研究＿＿、日本の技術を学びたいです。",o:["を通じて","に沿って","にわたって","をめぐって"],a:0},
-{p:"〜わけにはいかない",n:"N2",m:"no puedo permitirme",f:"辞書形＋わけにはいかない",x:"明日は発表なので、遅くまで飲むわけにはいきません。",t:"Mañana presento; no puedo quedarme bebiendo hasta tarde.",q:"先生に招待されたので、断る＿＿。",o:["わけにはいかない","ことはない","はずがない","しかない"],a:0},
-{p:"〜とは限らない",n:"N2",m:"no necesariamente",f:"普通形＋とは限らない",x:"高価な機材が良い結果を出すとは限りません。",t:"Un equipo caro no necesariamente da mejores resultados.",q:"論文が多い研究者が、発表が上手だ＿＿。",o:["とは限らない","に違いない","わけだ","はずだ"],a:0},
-{p:"〜際（に）",n:"N2",m:"al momento de (formal)",f:"辞書形・た形 / Nの＋際に",x:"ご来場の際は、受付で名札をお受け取りください。",t:"Al llegar, recoja su gafete en recepción.",q:"資料を引用する＿＿は、出典を明記してください。",o:["際","間","上","末"],a:0},
-{p:"〜上で",n:"N2",m:"al hacer / para (requisito)",f:"辞書形 / Nの＋上で",x:"研究を進める上で、現地調査は欠かせません。",t:"Para avanzar en la investigación, el trabajo de campo es indispensable.",q:"手法を選ぶ＿＿、費用は重要な要素です。",o:["上で","うちに","ところで","ばかりで"],a:0}
-];
+// La gramática N5–N1 está en data-gram-n5.js … data-gram-n1.js (estructuras, usos, ejemplos y lecturas).
 
 // Simulaciones: t título, s escenario, steps: [{n: lo que dice el interlocutor, o:[[texto, correcto?, retroalimentación]]}]
 JA.roles = [
@@ -223,11 +183,28 @@ JA.pron = [
 ];
 
 JA.resources = [
+ ["JLPT Sensei · Gramática N5","https://jlptsensei.com/jlpt-n5-grammar-list/","84 estructuras (todas están en la pestaña Gramática, en orden de aprendizaje)."],
+ ["JLPT Sensei · Vocabulario N5","https://jlptsensei.com/jlpt-n5-vocabulary-list/","644 palabras en el sitio; mazo propio de 150 en Tarjetas."],
+ ["JLPT Sensei · Kanji N5","https://jlptsensei.com/jlpt-n5-kanji-list/","80 kanji; comparados con la pestaña JLPT."],
+ ["JLPT Sensei · Simulacro N5","https://jlptsensei.com/downloads/jlpt-n5-practice-test/","PDF basado en la muestra oficial, con audio MP3 (ver pestaña Simulacros)."],
+ ["JLPT Sensei · Gramática N4","https://jlptsensei.com/jlpt-n4-grammar-list/","132 estructuras (todas están en la pestaña Gramática, en orden de aprendizaje)."],
+ ["JLPT Sensei · Vocabulario N4","https://jlptsensei.com/jlpt-n4-vocabulary-list/","571 palabras en el sitio; mazo propio de 150 en Tarjetas."],
+ ["JLPT Sensei · Kanji N4","https://jlptsensei.com/jlpt-n4-kanji-list/","167 kanji; comparados con la pestaña JLPT."],
+ ["JLPT Sensei · Simulacro N4","https://jlptsensei.com/downloads/jlpt-n4-practice-test/","PDF basado en la muestra oficial, con audio MP3 (ver pestaña Simulacros)."],
+ ["JLPT Sensei · Gramática N3","https://jlptsensei.com/jlpt-n3-grammar-list/","182 estructuras (todas están en la pestaña Gramática, en orden de aprendizaje)."],
+ ["JLPT Sensei · Vocabulario N3","https://jlptsensei.com/jlpt-n3-vocabulary-list/","192 palabras en el sitio; mazo propio de 150 en Tarjetas."],
+ ["JLPT Sensei · Kanji N3","https://jlptsensei.com/jlpt-n3-kanji-list/","370 kanji; comparados con la pestaña JLPT."],
+ ["JLPT Sensei · Simulacro N3","https://jlptsensei.com/downloads/jlpt-n3-practice-test/","PDF basado en la muestra oficial, con audio MP3 (ver pestaña Simulacros)."],
+ ["JLPT Sensei · Gramática N2","https://jlptsensei.com/jlpt-n2-grammar-list/","197 estructuras (todas están en la pestaña Gramática, en orden de aprendizaje)."],
+ ["JLPT Sensei · Vocabulario N2","https://jlptsensei.com/jlpt-n2-vocabulary-list/","99 palabras en el sitio; mazo propio de 150 en Tarjetas."],
+ ["JLPT Sensei · Kanji N2","https://jlptsensei.com/jlpt-n2-kanji-list/","374 kanji; comparados con la pestaña JLPT."],
+ ["JLPT Sensei · Simulacro N2","https://jlptsensei.com/downloads/jlpt-n2-practice-test/","PDF basado en la muestra oficial, con audio MP3 (ver pestaña Simulacros)."],
+ ["JLPT Sensei · Gramática N1","https://jlptsensei.com/jlpt-n1-grammar-list/","253 estructuras (todas están en la pestaña Gramática, en orden de aprendizaje)."],
+ ["JLPT Sensei · Vocabulario N1","https://jlptsensei.com/jlpt-n1-vocabulary-list/","17 palabras en el sitio (lista en construcción); mazo propio de 150 en Tarjetas."],
+ ["JLPT Sensei · Kanji N1","https://jlptsensei.com/jlpt-n1-kanji-list/","1504 kanji (lista en construcción); comparados con la pestaña JLPT."],
+ ["JLPT Sensei · Simulacro N1","https://jlptsensei.com/downloads/jlpt-n1-practice-test/","PDF basado en la muestra oficial, con audio MP3 (ver pestaña Simulacros)."],
  ["JLPTMatome · Gramática N3","https://www.jlptmatome.com/lessons/n3/grammar","188 puntos de gramática N3 con ejemplos; sigue el orden de la app."],
  ["JLPTMatome · Gramática N2","https://www.jlptmatome.com/lessons/n2/grammar","Siguiente nivel tras N3."],
- ["JLPT Sensei · Lista N3","https://jlptsensei.com/jlpt-n3-grammar-list/","Consulta rápida por patrón."],
- ["JLPT Sensei · Lista N2","https://jlptsensei.com/jlpt-n2-grammar-list/","Puntos N2 (にもかかわらず, に基づいて…)."],
- ["JLPT Sensei · Simulacro N3","https://jlptsensei.com/downloads/jlpt-n3-practice-test/","Examen de práctica descargable."],
  ["aiueo.cc · Pronunciación","https://aiueo.cc/pages_v2/ja/pronounce.php","Acento, 特殊拍 y ritmo con audio nativo."],
  ["aiueo.cc · Diálogos","https://aiueo.cc/pages_v2/ja/dialogs.php","Conversaciones con audio para shadowing."],
  ["aiueo.cc · Gramática","https://aiueo.cc/pages_v2/ja/grammars.php","Gramática N5–N1 con audio."],

@@ -1,4 +1,4 @@
-// Datos del recorrido JLPT N5 → N2 (contenido propio; selección orientada a ingeniería en N3/N2)
+// Datos del recorrido JLPT N5 → N1 (contenido propio; selección orientada a ingeniería en N3/N2)
 // kanji: "字|on'yomi|kun'yomi|significado"   compuestos: "palabra|lectura|significado"
 // verbos: "escrito|lectura|grupo(1 godan, 2 ichidan, 3 irregular)|significado|s (sin potencial/volitivo)"
 var JLPT = window.JLPT = {};
@@ -39,7 +39,8 @@ JLPT.verbs = {
 N5:["食べる|たべる|2|comer","飲む|のむ|1|beber","見る|みる|2|ver","聞く|きく|1|oír; preguntar","読む|よむ|1|leer","書く|かく|1|escribir","話す|はなす|1|hablar","行く|いく|1|ir","来る|くる|3|venir","する|する|3|hacer","買う|かう|1|comprar","待つ|まつ|1|esperar","帰る|かえる|1|volver a casa","入る|はいる|1|entrar","出る|でる|2|salir","起きる|おきる|2|levantarse","寝る|ねる|2|dormir","休む|やすむ|1|descansar","会う|あう|1|encontrarse","泳ぐ|およぐ|1|nadar","遊ぶ|あそぶ|1|jugar","死ぬ|しぬ|1|morir","分かる|わかる|1|entender|s","言う|いう|1|decir"],
 N4:["始める|はじめる|2|empezar (algo)","終わる|おわる|1|terminar|s","送る|おくる|1|enviar","持つ|もつ|1|tener; llevar","使う|つかう|1|usar","作る|つくる|1|hacer; fabricar","考える|かんがえる|2|pensar","知る|しる|1|saber; conocer|s","教える|おしえる|2|enseñar","習う|ならう|1|aprender","答える|こたえる|2|responder","動く|うごく|1|moverse","運ぶ|はこぶ|1|transportar","調べる|しらべる|2|investigar","届ける|とどける|2|entregar","急ぐ|いそぐ|1|apresurarse","返す|かえす|1|devolver","決める|きめる|2|decidir","変わる|かわる|1|cambiar|s","選ぶ|えらぶ|1|elegir"],
 N3:["比べる|くらべる|2|comparar","増える|ふえる|2|aumentar|s","減る|へる|1|disminuir|s","支える|ささえる|2|sostener","受ける|うける|2|recibir","確かめる|たしかめる|2|comprobar","含む|ふくむ|1|contener|s","述べる|のべる|2|exponer","示す|しめす|1|mostrar","除く|のぞく|1|excluir","加える|くわえる|2|añadir","防ぐ|ふせぐ|1|prevenir","測る|はかる|1|medir","守る|まもる|1|proteger","進める|すすめる|2|avanzar (algo)","認める|みとめる|2|reconocer","求める|もとめる|2|buscar; exigir","伝える|つたえる|2|transmitir"],
-N2:["崩れる|くずれる|2|derrumbarse|s","傾く|かたむく|1|inclinarse|s","削る|けずる|1|recortar; raspar","縮む|ちぢむ|1|contraerse|s","劣る|おとる|1|ser inferior|s","継ぐ|つぐ|1|suceder; heredar","築く|きずく|1|edificar","載せる|のせる|2|cargar; publicar","揺れる|ゆれる|2|sacudirse|s","補う|おぎなう|1|compensar","及ぼす|およぼす|1|ejercer (influencia)","見直す|みなおす|1|revisar","取り組む|とりくむ|1|abordar","生じる|しょうじる|2|producirse|s","異なる|ことなる|1|diferir|s","委ねる|ゆだねる|2|confiar a","踏まえる|ふまえる|2|basarse en","備える|そなえる|2|prepararse"]
+N2:["崩れる|くずれる|2|derrumbarse|s","傾く|かたむく|1|inclinarse|s","削る|けずる|1|recortar; raspar","縮む|ちぢむ|1|contraerse|s","劣る|おとる|1|ser inferior|s","継ぐ|つぐ|1|suceder; heredar","築く|きずく|1|edificar","載せる|のせる|2|cargar; publicar","揺れる|ゆれる|2|sacudirse|s","補う|おぎなう|1|compensar","及ぼす|およぼす|1|ejercer (influencia)","見直す|みなおす|1|revisar","取り組む|とりくむ|1|abordar","生じる|しょうじる|2|producirse|s","異なる|ことなる|1|diferir|s","委ねる|ゆだねる|2|confiar a","踏まえる|ふまえる|2|basarse en","備える|そなえる|2|prepararse"],
+N1:["携わる|たずさわる|1|dedicarse a; participar en","賄う|まかなう|1|cubrir (gastos); abastecer","培う|つちかう|1|cultivar; fomentar","覆す|くつがえす|1|revocar; dar vuelta","遂げる|とげる|2|lograr; consumar","滞る|とどこおる|1|estancarse; atrasarse|s","赴く|おもむく|1|dirigirse a","損なう|そこなう|1|dañar; perjudicar","阻む|はばむ|1|impedir; obstaculizar","施す|ほどこす|1|aplicar; otorgar","潜む|ひそむ|1|ocultarse; estar latente|s","緩める|ゆるめる|2|aflojar; relajar","募る|つのる|1|recaudar; intensificarse","諮る|はかる|1|consultar (a un comité)","戒める|いましめる|2|amonestar; advertir","蓄える|たくわえる|2|acumular; almacenar","膨らむ|ふくらむ|1|hincharse; crecer|s","怠る|おこたる|1|descuidar; desatender","拒む|こばむ|1|rechazar; negarse","綻びる|ほころびる|2|descoserse; abrirse (una flor)|s"]
 };
 
 // Oraciones: t = fichas en orden correcto, e = significado
@@ -72,7 +73,15 @@ N2:[{t:["地震に","備えて","建物の","構造を","見直す","必要が�
 {t:["コストが","低い","一方で","精度には","課題が","残る。"],e:"El costo es bajo; en cambio, la precisión sigue siendo un reto."},
 {t:["斜面の","傾斜が","大きいほど","崩壊の","危険性が","高まる。"],e:"Cuanto mayor la inclinación del talud, mayor el riesgo de colapso."},
 {t:["劣化が","進んだ","橋を","継続的に","監視している。"],e:"Monitoreamos de forma continua el puente deteriorado."},
-{t:["短い","期間にもかかわらず","十分な","データが","得られた。"],e:"A pesar del corto periodo, se obtuvieron datos suficientes."}]
+{t:["短い","期間にもかかわらず","十分な","データが","得られた。"],e:"A pesar del corto periodo, se obtuvieron datos suficientes."}],
+N1:[{t:["この研究は","地盤沈下の","進行を","食い止める","一助と","なるだろう。"],e:"Esta investigación ayudará a frenar el avance del hundimiento del terreno."},
+{t:["予算が","限られていた","にもかかわらず、","調査を","最後まで","やり遂げた。"],e:"A pesar de que el presupuesto era limitado, llevaron la investigación hasta el final."},
+{t:["豪雨に","伴い、","各地で","土砂災害が","相次いだ。"],e:"Con las lluvias torrenciales se sucedieron deslaves en varias zonas."},
+{t:["彼は","長年","防災の","研究に","携わってきた。"],e:"Él se ha dedicado durante años a la investigación en prevención de desastres."},
+{t:["結論を","覆す","ような","新たな","証拠は","見つからなかった。"],e:"No se encontró ninguna prueba nueva capaz de invalidar la conclusión."},
+{t:["この","事業の","費用は","補助金で","賄われている。"],e:"Los gastos de este proyecto se cubren con subvenciones."},
+{t:["わずかな","兆候も","見逃さない","よう","監視を","続ける。"],e:"Seguimos vigilando para no pasar por alto ni el menor indicio."},
+{t:["現場で","培われた","判断力が","問われる。"],e:"Se pone a prueba el criterio cultivado en el trabajo de campo."}]
 };
 
 // Kana (requisito previo): [kana, romaji]

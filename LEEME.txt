@@ -8,9 +8,28 @@ CÓMO ABRIRLA
 - Usa siempre la MISMA forma de abrirla: cada una guarda el progreso por separado.
 
 QUÉ INCLUYE
-Japonés: keigo (transformación, errores, tabla), frases de networking con
-shadowing, tarjetas con repaso espaciado, gramática N3/N2, simulaciones de
-congreso, lecturas, pronunciación (vocal larga, っ, ん) y enlaces a tus libros.
+Japonés: keigo (transformación, errores, tabla; el avance se guarda), frases de
+networking con shadowing, tarjetas con repaso espaciado, gramática N5 a N1,
+simulaciones de congreso, lecturas, pronunciación (vocal larga, っ, ん) y enlaces
+a tus libros.
+
+GRAMÁTICA, LECCIONES Y SIMULACROS (N5 a N1)
+- Gramática: las 848 estructuras de jlptsensei.com (N5 84, N4 132, N3 182,
+  N2 197, N1 253), ordenadas según la curva de aprendizaje recomendada. Cada una
+  con significado, uso, estructura básica y ejemplo con furigana; la parte clave
+  va en color. Hay buscador y quiz de completar.
+- Lecciones y lectura: 20 lecciones por nivel. Cada lección: 1) estudiar sus
+  estructuras, 2) práctica con repaso de lecciones anteriores (70 % para
+  aprobar), 3) lectura que combina todas sus estructuras, con preguntas. Al
+  terminarla se desbloquea la siguiente; barra de avance por nivel.
+- Simulacros JLPT: estructura y tiempos de cada nivel, puntuación para aprobar,
+  enlace al simulacro en PDF con audio de jlptsensei y un mini simulacro de 26
+  preguntas con puntuación escalada a 180.
+- Tarjetas: mazos de vocabulario N5 a N1 (150 palabras cada uno).
+- Datos: data-gl-nX.js (lista de gramática), data-lec-nX.js (lecciones),
+  data-gram-nX.js (fichas detalladas con mini lecturas), data-vocab.js.
+  Furigana como 漢字{かんじ}; parte clave entre [corchetes].
+
 Inglés: guion y ensayo cronometrado, simulacro de preguntas, vocabulario
 académico, errores típicos de hispanohablantes, acento de palabra y speaking.
 
@@ -25,9 +44,10 @@ No usa internet ni paquetes de npm: todo es HTML y JavaScript local.
 
 JLPT N5 -> N1 (meta N2)
 Recorrido desde N5 (con hiragana/katakana como punto de partida) hasta N1, con meta N2.
-Incluye los 2211 kanji JLPT (N5 a N1):
+Incluye 2218 kanji JLPT (N5 a N1), revisados con las listas de jlptsensei.com
+y con todos los ejemplos en español:
 lectura de kanji, palabras compuestas, conjugación de verbos, formar oraciones,
-audio, simulacro por nivel y listas. Su progreso se guarda aparte; usa los
+audio, simulacro por nivel y listas. N1 incluye verbos y oraciones. Su progreso se guarda aparte; usa los
 botones Exportar/Importar de esa pestaña para la copia de seguridad.
 
 CREDITOS DE DATOS

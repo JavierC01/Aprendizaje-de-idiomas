@@ -2,7 +2,7 @@
 "use strict";
 var DTE = new Date(2027,2,7);
 var KEY = "dte-estudio-v1";
-var DEF = {srs:{},log:{},stats:{},settings:{rate:0.95,newPerDay:12,mode:"prod",voice_ja:"",voice_en:"",theme:"system",palette:"clasica",customA:"#c8402f",customB:"#24407a",furi:false},notes:{script:"",talkMin:15},timerStart:0};
+var DEF = {srs:{},log:{},stats:{},settings:{rate:0.95,newPerDay:12,mode:"prod",voice_ja:"",voice_en:"",theme:"system",palette:"clasica",customA:"#c8402f",customB:"#24407a",furi:false,gLvl:"N5",rLvl:"N5",rId:""},readDone:{},keigo:{},lessons:{},sims:{},notes:{script:"",talkMin:15},timerStart:0};
 var S;
 try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { S = {}; }
 Object.keys(DEF).forEach(function(k){ if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(DEF[k])); });
@@ -111,6 +111,8 @@ var DECKS = {
   "ja-keigo":{name:"Verbos keigo",lang:"ja-JP",cards:JA.verbs.map(function(v,i){ return {id:"jk"+i, jp:"尊敬語: "+v[1]+"\n謙譲語: "+v[2], es:"Formas keigo de 「"+v[0]+"」", note:v[3]}; })},
   "en-vocab":{name:"Academic vocabulary",lang:"en-US",cards:EN.vocab.map(function(v,i){ return {id:"ev"+i, jp:v[0], es:v[1], ex:v[2]}; })}
 };
+// Mazos de vocabulario JLPT por nivel (data-vocab.js)
+["N5","N4","N3","N2","N1"].forEach(function(l){ if (window.VOCAB && VOCAB[l]) DECKS["jlpt-"+l.toLowerCase()] = {name:"Vocabulario "+l, lang:"ja-JP", cards:VOCAB[l].map(function(w,i){ var p = w.split("|"); return {id:"v"+l+"-"+i, jp:p[0], read:p[1] === p[0] ? "" : p[1], es:p[2]}; })}; });
 function srsRate(id, q){
   var c = S.srs[id] || {ef:2.5, iv:0, reps:0, due:0}, now = Date.now();
   if (q === 0){ c.reps = 0; c.iv = 0; c.due = now + 10*60000; c.ef = Math.max(1.3, c.ef - .2); }
@@ -133,28 +135,44 @@ function buildQueue(id){
 }
 
 // ---------- Quiz genérico ----------
-function quiz(el, items, area, done){
-  var i = 0, ok = 0;
+// st (opcional) guarda {i, ok}: si viene de S, el avance se conserva al salir y volver. end() se llama al terminar.
+function quiz(el, items, area, done, st, end){
+  st = st || {i:0, ok:0};
   function show(){
-    if (i >= items.length){ rec(area, ok, items.length); el.innerHTML = '<div class="card"><div class="big">'+ok+' / '+items.length+'</div><p class="muted">'+(ok === items.length ? "¡Perfecto! 完璧！" : ok >= items.length*.7 ? "Muy bien. Repasa los fallos mañana." : "Vuelve a intentarlo: la repetición es la clave.")+'</p><button class="btn again">Otra ronda</button></div>'; $(".again", el).onclick = function(){ if (done) done(); else { i = 0; ok = 0; items = shuffle(items); show(); } }; return; }
-    var it = items[i];
-    el.innerHTML = '<div class="card"><div class="muted small">'+(i+1)+' / '+items.length+'</div><div class="q">'+it.q+'</div><div class="opts">'+it.o.map(function(o,k){ return '<button class="opt" data-k="'+k+'">'+esc(o)+'</button>'; }).join("")+'</div><div class="fb"></div></div>';
+    if (st.i >= items.length){
+      if (!st.done){ st.done = 1; rec(area, st.ok, items.length); if (end) end(st.ok, items.length); }
+      el.innerHTML = '<div class="card"><div class="big">'+st.ok+' / '+items.length+'</div><p class="muted">'+(st.ok === items.length ? "¡Perfecto! 完璧！" : st.ok >= items.length*.7 ? "Muy bien. Repasa los fallos mañana." : "Vuelve a intentarlo: la repetición es la clave.")+'</p><button class="btn again">Otra ronda</button></div>';
+      $(".again", el).onclick = function(){ if (done) done(); else { st.i = 0; st.ok = 0; st.done = 0; items = shuffle(items); save(); show(); } };
+      return;
+    }
+    var it = items[st.i];
+    el.innerHTML = '<div class="card"><div class="muted small">'+(st.i+1)+' / '+items.length+'</div><div class="q">'+it.q+'</div><div class="opts">'+it.o.map(function(o,k){ return '<button class="opt" data-k="'+k+'">'+esc(o)+'</button>'; }).join("")+'</div><div class="fb"></div></div>';
     $$(".opt", el).forEach(function(b){ b.onclick = function(){
       var k = +b.dataset.k; $$(".opt", el).forEach(function(x,j){ x.disabled = true; if (j === it.a) x.classList.add("right"); else if (j === k) x.classList.add("wrong"); });
-      if (k === it.a) ok++;
-      $(".fb", el).innerHTML = (k === it.a ? '<b class="good">¡Correcto!</b> ' : '<b class="bad">No exactamente.</b> ') + (it.e || "") + '<div class="row"><button class="btn nx">Siguiente →</button></div>';
-      $(".nx", el).onclick = function(){ i++; show(); };
+      var good = k === it.a;
+      $(".fb", el).innerHTML = (good ? '<b class="good">¡Correcto!</b> ' : '<b class="bad">No exactamente.</b> ') + (it.e || "") + '<div class="row"><button class="btn nx">Siguiente →</button></div>';
+      $(".nx", el).onclick = function(){ if (good) st.ok++; st.i++; save(); show(); };
     }; });
   }
   show();
 }
 
+// ---------- Japonés con furigana: 漢字{かんじ} y [parte clave] ----------
+var GL = ["N5","N4","N3","N2","N1"];
+function gram(l){ return (window.GRAM && window.GRAM[l]) || []; }
+function gramById(id){ for (var i=0;i<GL.length;i++){ var g = gram(GL[i]); for (var j=0;j<g.length;j++) if (g[j].id === id) return {g:g[j], lvl:GL[i]}; } return null; }
+function plainJa(s){ return String(s).replace(/\{[^}]*\}/g,"").replace(/[\[\]]/g,""); }
+function jaHtml(s){ return rubyHtml(s).replace(/\[/g,'<b class="gk">').replace(/\]/g,'</b>'); }
+function structHtml(s){ return esc(s).replace(/\[/g,'<b class="gk">').replace(/\]/g,'</b>'); }
+function mixOpts(o, a){ var idx = shuffle(o.map(function(_,k){ return k; })); return {o:idx.map(function(k){ return o[k]; }), a:idx.indexOf(a)}; }
+function readCount(g){ var n = 0; (g.r||[]).forEach(function(_,k){ if (S.readDone[g.id+"-"+k]) n++; }); return n; }
+
 // ---------- Plan nocturno ----------
 var FOCUS = [
   {n:"Domingo · repaso ligero", a:["Repaso ligero de la semana (tarjetas)","#ja-vocab"], b:["Lectura N2 a tu ritmo (Sō-matome N2 読解)","#ja-rec"], c:"#en-vocab"},
   {n:"Lunes · keigo", a:["Keigo: transformar 10 frases","#ja-keigo"], b:["Simulación: tarjetas y presentación personal","#ja-rol"], c:"#en-pres"},
-  {n:"Martes · gramática", a:["Gramática N3/N2: quiz del día","#ja-gram"], b:["Libro: Shin Kanzen Master N3, una unidad","#ja-rec"], c:"#en-qa"},
-  {n:"Miércoles · vocabulario técnico", a:["Tarjetas nuevas de vocabulario técnico","#ja-vocab"], b:["Lectura y resumen oral en 3 frases","#ja-lect"], c:"#en-vocab"},
+  {n:"Martes · gramática", a:["Gramática: siguiente lección de tu nivel","#ja-lect"], b:["Libro: Shin Kanzen Master N3, una unidad","#ja-rec"], c:"#en-qa"},
+  {n:"Miércoles · vocabulario técnico", a:["Tarjetas nuevas de vocabulario técnico","#ja-vocab"], b:["Lección del día: estudio, práctica y lectura","#ja-lect"], c:"#en-vocab"},
   {n:"Jueves · keigo y preguntas", a:["Keigo: detectar errores","#ja-keigo"], b:["Simulación: preguntas tras tu charla","#ja-rol"], c:"#en-qa"},
   {n:"Viernes · pronunciación", a:["Pronunciación: 特殊拍 y shadowing","#ja-pron"], b:["Simulación: recepción y correo de seguimiento","#ja-rol"], c:"#en-err"},
   {n:"Sábado · ensayo", a:["Ensayo completo de tu presentación (inglés)","#en-pres"], b:["Autopresentación en japonés grabada (2 min)","#ja-frases"], c:"#en-pron"}
@@ -178,15 +196,15 @@ var V = {};
 // ---------- Vistas: Hoy y japonés ----------
 V["hoy"] = function(el){
   var now = new Date(), d = day(), left = Math.ceil((DTE - new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5), f = FOCUS[now.getDay()], r = rng(dkey());
-  var dr = JA.drills[Math.floor(r()*JA.drills.length)], g = JA.grammar[Math.floor(r()*JA.grammar.length)], hq = EN.hard[Math.floor(r()*EN.hard.length)];
-  var due = ["ja-vocab","ja-frases","ja-keigo","en-vocab"].reduce(function(a,k){ return a + deckInfo(k).due; }, 0);
+  var dr = JA.drills[Math.floor(r()*JA.drills.length)], gl = S.settings.gLvl || "N5", gg = gEntries(gl), g = gg[Math.floor(r()*gg.length)], hq = EN.hard[Math.floor(r()*EN.hard.length)];
+  var due = Object.keys(DECKS).reduce(function(a,k){ return a + deckInfo(k).due; }, 0);
   el.innerHTML =
    '<div class="card hero"><div class="muted">'+now.toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"})+' · '+phase(now)+'</div><div class="big">'+(left > 0 ? "Faltan "+left+" días" : "¡Es la semana de DTE!")+'</div><div>para DTE en Yokohama (7 de marzo de 2027). Enfoque de hoy: <b>'+f.n+'</b></div></div>'+
    '<div class="grid"><div class="stat"><span class="muted small">Racha</span><b>'+streak()+' días</b></div><div class="stat"><span class="muted small">Minutos hoy</span><b>'+Math.floor(d.min)+'</b></div><div class="stat"><span class="muted small">Tarjetas pendientes</span><b>'+due+'</b></div></div>'+
    '<div class="card"><h3 style="margin-top:0">Plan de esta noche (21:00 – 23:50)</h3><div id="blocks"></div><p class="muted small">Pulsa «Iniciar sesión» arriba al empezar y páusalo al terminar para registrar tus minutos.</p></div>'+
    '<div class="card"><h3 style="margin-top:0">Reto rápido del día</h3>'+
    '<p><span class="pill">Keigo</span> <span class="jp">'+esc(dr.s)+'</span><br><span class="muted small">'+esc(dr.c)+'</span></p><details><summary>Ver respuesta</summary><p class="jp">'+esc(dr.a[0])+sayBtn(dr.a[0])+'</p><p class="muted">'+esc(dr.e)+'</p></details>'+
-   '<p><span class="pill">Gramática</span> <b class="jp">'+esc(g.p)+'</b> — '+esc(g.m)+'<br><span class="jp">'+esc(g.x)+'</span>'+sayBtn(g.x)+'<br><span class="muted small">'+esc(g.t)+'</span></p>'+
+   (g ? '<p><span class="pill">Gramática '+gl+'</span> <b class="jp">'+esc(g.p)+'</b> — '+esc(g.m)+'<br><span class="jp'+(S.settings.furi?"":" nofuri")+'">'+jaHtml(g.x)+'</span>'+sayBtn(plainJa(g.x))+'<br><span class="muted small">'+esc(g.t)+'</span></p>' : '')+
    '<p><span class="pill">Q&amp;A</span> Responde en voz alta en 45 s: <b>'+esc(hq)+'</b>'+sayBtn(hq,"en-US")+'</p><div id="cd"></div></div>';
   $("#blocks").innerHTML = blocks(now).map(function(b){ var p = b[0][0] === "p", on = !!d.done[b[0]]; return '<div class="block'+(p?" pause":"")+(on?" done":"")+'">'+(p ? '<span style="width:20px"></span>' : '<input type="checkbox" data-b="'+b[0]+'"'+(on?" checked":"")+'>')+'<span class="h">'+b[1]+'</span><span class="d">'+esc(b[2])+'</span>'+(b[3] ? '<a class="btn ghost" href="'+b[3]+'">Ir</a>' : "")+'</div>'; }).join("");
   $$("#blocks input").forEach(function(c){ c.onchange = function(){ if (c.checked) d.done[c.dataset.b] = 1; else delete d.done[c.dataset.b]; save(); c.closest(".block").classList.toggle("done", c.checked); }; });
@@ -194,31 +212,44 @@ V["hoy"] = function(el){
 };
 
 V["ja-keigo"] = function(el){
-  el.innerHTML = '<div class="chips"><button class="chip on" data-t="tr">Transformar</button><button class="chip" data-t="er">Detectar errores</button><button class="chip" data-t="tb">Tabla de verbos</button></div><div id="kz"></div>';
+  var K = S.keigo || (S.keigo = {});
+  el.innerHTML = '<div class="chips"><button class="chip" data-t="tr">Transformar</button><button class="chip" data-t="er">Detectar errores</button><button class="chip" data-t="tb">Tabla de verbos</button></div><p class="muted small">Tu avance en «Transformar» y «Detectar errores» se guarda: puedes salir y seguir después donde ibas.</p><div id="kz"></div>';
   var z = $("#kz");
-  function tab(t){ $$(".chips .chip", el).forEach(function(c){ c.classList.toggle("on", c.dataset.t === t); }); if (t === "tb") table(); else if (t === "er") quiz(z, shuffle(JA.errors).map(function(x){ return {q:esc(x.q), o:x.o, a:x.a, e:esc(x.e)}; }), "keigo-err"); else drill(); }
+  function tab(t){ K.tab = t; save(); $$(".chips .chip", el).forEach(function(c){ c.classList.toggle("on", c.dataset.t === t); }); if (t === "tb") table(); else if (t === "er") errors(); else drill(); }
   $$(".chips .chip", el).forEach(function(c){ c.onclick = function(){ tab(c.dataset.t); }; });
   function table(){ z.innerHTML = '<div class="card"><table><tr><th>Verbo</th><th>尊敬語 (el otro)</th><th>謙譲語 (yo)</th><th>Nota</th></tr>'+JA.verbs.map(function(v){ return '<tr><td class="jp">'+esc(v[0])+'</td><td class="jp">'+esc(v[1])+sayBtn(v[1].split(" / ")[0])+'</td><td class="jp">'+esc(v[2])+sayBtn(v[2].split(" / ")[0])+'</td><td class="small">'+esc(v[3])+'</td></tr>'; }).join("")+'</table></div>'; }
+  function order(n, r){ var a = []; for (var k=0;k<n;k++) a.push(k); return shuffle(a, r); }
+  function errors(fresh){
+    var st = K.er;
+    if (fresh || !st || !st.ids || st.ids.some(function(k){ return !JA.errors[k]; })) st = K.er = {ids:order(JA.errors.length), i:0, ok:0};
+    save();
+    quiz(z, st.ids.map(function(k){ var x = JA.errors[k]; return {q:esc(x.q), o:x.o, a:x.a, e:esc(x.e)}; }), "keigo-err", function(){ errors(true); }, st);
+  }
   function drill(){
-    var items = shuffle(JA.drills, rng(dkey()+"k")).slice(0,10), i = 0, ok = 0;
+    var st = K.tr;
+    if (!st || !st.ids || st.ids.some(function(k){ return !JA.drills[k]; }) || (st.i >= st.ids.length && st.date !== dkey())) st = K.tr = {ids:order(JA.drills.length, rng(dkey()+"k")).slice(0,10), i:0, ok:0, date:dkey()};
+    save();
+    function fresh(){ st = K.tr = {ids:order(JA.drills.length).slice(0,10), i:0, ok:0, date:dkey()}; save(); show(); }
     function show(){
-      if (i >= items.length){ rec("keigo-tr", ok, items.length); z.innerHTML = '<div class="card"><div class="big">'+ok+' / '+items.length+'</div><button class="btn r">Otra tanda (aleatoria)</button></div>'; $(".r", z).onclick = function(){ items = shuffle(JA.drills).slice(0,10); i = 0; ok = 0; show(); }; return; }
-      var it = items[i];
-      z.innerHTML = '<div class="card"><div class="muted small">'+(i+1)+' / '+items.length+' · '+esc(it.c)+'</div><p class="jp big">'+esc(it.s)+'</p><input type="text" id="ans" placeholder="Escribe la versión en keigo (usa el teclado japonés)" autocomplete="off"><div class="row"><button class="btn ck">Comprobar</button><button class="btn ghost sh">No sé, mostrar</button></div><div class="fb"></div></div>';
+      var n = st.ids.length;
+      if (st.i >= n){ if (!st.done){ st.done = 1; rec("keigo-tr", st.ok, n); } z.innerHTML = '<div class="card"><div class="big">'+st.ok+' / '+n+'</div><button class="btn r">Otra tanda (aleatoria)</button></div>'; $(".r", z).onclick = fresh; return; }
+      var it = JA.drills[st.ids[st.i]];
+      z.innerHTML = '<div class="card"><div class="muted small">'+(st.i+1)+' / '+n+' · '+esc(it.c)+' · '+st.ok+' correctas hasta ahora</div><p class="jp big">'+esc(it.s)+'</p><input type="text" id="ans" placeholder="Escribe la versión en keigo (usa el teclado japonés)" autocomplete="off"><div class="row"><button class="btn ck">Comprobar</button><button class="btn ghost sh">No sé, mostrar</button><button class="btn ghost rs" title="Descarta el avance de esta tanda">Empezar tanda nueva</button></div><div class="fb"></div></div>';
       var inp = $("#ans", z); inp.focus();
       function reveal(user){
         var good = !!user && it.a.some(function(a){ return norm(a) === norm(user); });
         $(".fb", z).innerHTML = (good ? '<b class="good">¡Exacto!</b>' : (user ? '<b class="bad">No coincide con las respuestas guardadas.</b> Si tu versión es equivalente, márcala como correcta.' : '')) +
           '<p>'+it.a.map(function(a){ return '<span class="jp">'+esc(a)+'</span>'+sayBtn(a); }).join("<br>")+'</p><p class="muted">'+esc(it.e)+'</p><div class="row">'+(good ? '<button class="btn nx" data-ok="1">Siguiente →</button>' : '<button class="btn nx" data-ok="1">La tenía bien</button><button class="btn ghost nx" data-ok="0">Fallé, siguiente</button>')+'</div>';
-        $$(".nx", z).forEach(function(b){ b.onclick = function(){ if (b.dataset.ok === "1") ok++; i++; show(); }; });
+        $$(".nx", z).forEach(function(b){ b.onclick = function(){ if (b.dataset.ok === "1") st.ok++; st.i++; save(); show(); }; });
       }
       $(".ck", z).onclick = function(){ reveal(inp.value.trim()); };
       inp.onkeydown = function(e){ if (e.key === "Enter" && !e.isComposing) reveal(inp.value.trim()); };
       $(".sh", z).onclick = function(){ reveal(""); };
+      $(".rs", z).onclick = function(){ if (confirm("¿Descartar el avance de esta tanda y empezar otra?")) fresh(); };
     }
     show();
   }
-  tab(new Date().getDay() === 4 ? "er" : "tr");
+  tab(K.tab || (new Date().getDay() === 4 ? "er" : "tr"));
 };
 
 V["ja-frases"] = function(el){
@@ -257,15 +288,64 @@ function flashView(el, deckIds){
   }
   start();
 }
-V["ja-vocab"] = function(el){ flashView(el, ["ja-vocab","ja-frases","ja-keigo"]); };
+V["ja-vocab"] = function(el){ flashView(el, ["ja-vocab","ja-frases","ja-keigo","jlpt-n5","jlpt-n4","jlpt-n3","jlpt-n2","jlpt-n1"]); };
 V["en-vocab"] = function(el){ flashView(el, ["en-vocab"]); };
 
+// ---------- Gramática completa (jlptsensei) y lecciones ----------
+// Cada nivel tiene su lista completa ordenada por curva de aprendizaje (data-gl-nX.js) dividida en 20 lecciones.
+var GCACHE = {};
+function bounds(l, k){ var N = gList(l).length; return [Math.round(k*N/20), Math.round((k+1)*N/20)]; }
+function gList(l){ return (window.GLIST && window.GLIST[l]) || []; }
+function lessonOf(l, i){ for (var k=0;k<20;k++){ var b = bounds(l,k); if (i >= b[0] && i < b[1]) return k; } return 19; }
+function gEntries(l){
+  if (GCACHE[l]) return GCACHE[l];
+  return (GCACHE[l] = gList(l).map(function(s, i){
+    var p = s.split("|"), ref = (p[6]||"").replace("*",""), d = ref ? gramById(ref) : null, g = d ? d.g : null;
+    return {i:i, lvl:l, id:l+"-"+i, p:p[0], m:p[1] || (g && g.m) || "", u:p[2] ? [p[2]] : (g ? g.u : []), f:p[3] || (g && g.f) || "", x:p[4] || (g && g.x) || "", t:p[5] || (g && g.t) || "", g:g, extra:/\*$/.test(p[6]||""), les:lessonOf(l, i)};
+  }));
+}
+function lessonEntries(l, k){ var b = bounds(l, k); return gEntries(l).slice(b[0], b[1]); }
+function lesState(l, k){ var a = S.lessons[l] || (S.lessons[l] = {}); return a[k] || (a[k] = {}); }
+function lesDone(l, k){ return !!(S.lessons[l] && S.lessons[l][k] && S.lessons[l][k].done); }
+function lesOpen(l, k){ return k === 0 || lesDone(l, k-1) || !!(S.settings.free && S.settings.free[l]); }
+function lesCount(l){ var n = 0; for (var k=0;k<20;k++) if (lesDone(l,k)) n++; return n; }
+function gExpl(e){ return '<b class="jp">'+esc(e.p)+'</b>: '+esc(e.m)+'.<br><span class="jp">'+jaHtml(e.x)+'</span>'+sayBtn(plainJa(e.x))+'<br><span class="muted small">'+esc(e.t)+'</span>'; }
+function marksOf(x){ return (x.match(/\[[^\]]+\]/g) || []).map(function(s){ return plainJa(s); }); }
+// Pregunta de completar: se oculta la parte clave del ejemplo; las opciones salen de otras estructuras del mismo nivel
+function clozeItem(e){
+  if (e.g && e.g.q && e.g.o){ var m = mixOpts(e.g.o, e.g.a); return {q:'<p class="jp big">'+esc(e.g.q)+'</p>', o:m.o, a:m.a, e:gExpl(e)}; }
+  var mk = marksOf(e.x); if (!mk.length) return null;
+  var ans = mk.join("…"), pool = shuffle(gEntries(e.lvl)), opts = [];
+  [true, false].forEach(function(same){ pool.forEach(function(o){ if (opts.length >= 3 || o === e) return; var om = marksOf(o.x); if (!om.length || (same && om.length !== mk.length)) return; var s = om.join("…"); if (s !== ans && opts.indexOf(s) < 0) opts.push(s); }); });
+  var o = shuffle([ans].concat(opts));
+  return {q:'<p class="jp big">'+jaHtml(e.x.replace(/\[[^\]]+\]/g, "＿＿"))+'</p><p class="muted small">'+esc(e.t)+'</p>', o:o, a:o.indexOf(ans), e:gExpl(e)};
+}
+function gCard(e){
+  return '<details class="card g-card"><summary><span class="muted small">'+(e.i+1)+'.</span> <span class="jp">'+esc(e.p)+'</span> <span class="pill">'+e.lvl+' · L'+(e.les+1)+'</span>'+(e.extra ? ' <span class="pill">extra</span>' : '')+' <span class="muted">'+esc(e.m)+'</span>'+(lesDone(e.lvl, e.les) ? ' <span class="good">✓</span>' : '')+'</summary>'+
+    '<div class="g-sec"><h4>Usos</h4><ul>'+e.u.map(function(u){ return '<li>'+esc(u)+'</li>'; }).join("")+'</ul></div>'+
+    '<div class="g-sec"><h4>Estructura básica</h4><p class="jp g-f">'+structHtml(e.f)+'</p></div>'+
+    '<div class="g-sec"><h4>Ejemplo</h4><p class="jp g-x">'+jaHtml(e.x)+sayBtn(plainJa(e.x))+'</p><p class="muted">'+esc(e.t)+'</p></div>'+
+    (e.g && e.g.r ? '<details class="g-sec"><summary class="small">Mini lecturas de práctica ('+e.g.r.length+')</summary>'+e.g.r.map(function(r){ return '<div class="g-mini"><b class="jp">'+esc(r.t)+'</b><p class="jp">'+jaHtml(r.f)+sayBtn(plainJa(r.f))+'</p><p class="muted small">'+esc(r.e)+'</p></div>'; }).join("")+'</details>' : '')+
+    '<div class="row"><button class="btn ghost" data-les="'+e.lvl+':'+e.les+'">Ir a la lección '+(e.les+1)+' →</button><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+e.lvl.toLowerCase()+'-grammar-list/">Lista '+e.lvl+' en jlptsensei</a></div></details>';
+}
+function goLesson(l, k){ if (!lesOpen(l, k)){ toast("Lección bloqueada: termina la anterior"); return; } S.settings.rLvl = l; S.settings.lesK = k; save(); if (location.hash === "#ja-lect") route(); else location.hash = "#ja-lect"; }
+
 V["ja-gram"] = function(el){
-  el.innerHTML = '<div class="row"><button class="btn qz">Quiz del día (8 preguntas)</button><button class="btn ghost qa">Quiz aleatorio</button></div><p class="muted small">Temario según las listas N3/N2 de JLPTMatome y JLPT Sensei; ejemplos propios orientados a ingeniería y congresos.</p><div id="gz"></div><div id="gl"></div>';
-  function mk(list){ return list.map(function(g){ return {q:'<p class="jp big">'+esc(g.q)+'</p>', o:g.o, a:g.a, e:'<b class="jp">'+esc(g.p)+'</b> ('+g.n+'): '+esc(g.m)+'.<br><span class="jp">'+esc(g.x)+'</span>'+sayBtn(g.x)+'<br><span class="muted small">'+esc(g.t)+'</span>'}; }); }
-  $(".qz", el).onclick = function(){ quiz($("#gz"), mk(shuffle(JA.grammar, rng(dkey()+"g")).slice(0,8)), "grammar"); };
-  $(".qa", el).onclick = function(){ quiz($("#gz"), mk(shuffle(JA.grammar).slice(0,8)), "grammar"); };
-  $("#gl").innerHTML = JA.grammar.map(function(g){ return '<details class="card"><summary><span class="jp">'+esc(g.p)+'</span> <span class="pill">'+g.n+'</span> <span class="muted">'+esc(g.m)+'</span></summary><p class="muted small">Forma: <span class="jp">'+esc(g.f)+'</span></p><p class="jp">'+esc(g.x)+sayBtn(g.x)+'</p><p class="muted">'+esc(g.t)+'</p></details>'; }).join("");
+  el.innerHTML = '<div class="chips" id="gv"></div><div class="row"><input type="text" id="g-find" placeholder="Buscar estructura o significado…" style="max-width:340px"><button class="btn qz">Quiz del día (8)</button><button class="btn ghost qa">Quiz aleatorio</button><label class="switch"><input type="checkbox" id="g-furi"'+(S.settings.furi?" checked":"")+'> Furigana</label></div><p class="muted small" id="g-info"></p><div id="gw"'+(S.settings.furi?"":' class="nofuri"')+'><div id="gz"></div><div id="gl"></div></div>';
+  $("#g-furi").onchange = function(){ S.settings.furi = this.checked; save(); $("#gw").classList.toggle("nofuri", !this.checked); };
+  $("#gl").onclick = function(ev){ var b = ev.target.closest("[data-les]"); if (b){ var p = b.dataset.les.split(":"); goLesson(p[0], +p[1]); } };
+  function draw(){
+    var lv = S.settings.gLvl || "N5", E = gEntries(lv), q = $("#g-find").value.trim().toLowerCase();
+    $("#gv").innerHTML = GL.map(function(l){ return '<button class="chip'+(l===lv?" on":"")+'" data-l="'+l+'">'+l+' <span class="small">('+gList(l).length+')</span></button>'; }).join("");
+    $$("#gv .chip").forEach(function(b){ b.onclick = function(){ S.settings.gLvl = b.dataset.l; save(); $("#gz").innerHTML = ""; draw(); }; });
+    $("#g-info").innerHTML = 'Las '+E.length+' estructuras de '+lv+' según <a href="https://jlptsensei.com/jlpt-'+lv.toLowerCase()+'-grammar-list/" target="_blank">jlptsensei.com</a>, en el orden recomendado de aprendizaje y repartidas en 20 lecciones (pestaña Lecciones). La <b class="gk">parte clave</b> de cada estructura va en color.';
+    var list = q ? E.filter(function(e){ return (e.p+" "+e.m).toLowerCase().indexOf(q) >= 0; }) : E;
+    $("#gl").innerHTML = list.length ? list.map(gCard).join("") : '<p class="muted">Sin resultados.</p>';
+    $(".qz", el).onclick = function(){ quiz($("#gz"), shuffle(E, rng(dkey()+"g"+lv)).slice(0,8).map(clozeItem).filter(Boolean), "grammar"); };
+    $(".qa", el).onclick = function(){ quiz($("#gz"), shuffle(E).slice(0,8).map(clozeItem).filter(Boolean), "grammar"); };
+  }
+  $("#g-find").oninput = draw;
+  draw();
 };
 
 V["ja-rol"] = function(el){
@@ -290,28 +370,96 @@ V["ja-rol"] = function(el){
 };
 
 // Lectura: furigana activable, reproducción frase por frase y grabación de la lectura propia
-function sentences(t){ return t.match(/[^。]+。?/g) || [t]; }
+function sentences(t){ return t.match(/[^。！？]+[。！？]*/g) || [t]; }
 function rubyHtml(f){ return esc(f).replace(/([^\s{}、。「」（）・]+?)\{([^}]+)\}/g, function(m, k, r){ var kk = k.match(/[一-鿿々〆ヶ]+$/); if (!kk) return m; var pre = k.slice(0, k.length - kk[0].length); return pre+'<ruby>'+kk[0]+'<rt>'+r+'</rt></ruby>'; }); }
+// Curva de aprendizaje: horas orientativas acumuladas (encuestas a estudiantes recogidas en Wikibooks «JLPT Guide»)
+var CURVE = {
+  N5:{h:"250–450 h (325–600 h sin base de kanji)", pace:"1 lección cada 2 días · unas 6 semanas", how:"Orden de manual (Genki / Minna no Nihongo): cópula y partículas, existencia, verbos en ます, adjetivos, forma て y formas simples."},
+  N4:{h:"400–700 h acumuladas", pace:"1 lección cada 3 días · unos 2 meses", how:"Forma て y potencial, intención, condicionales, dar/recibir, aspecto, apariencia, obligación, pasiva/causativa y keigo básico."},
+  N3:{h:"700–1100 h acumuladas", pace:"2 lecciones por semana · unos 2,5 meses", how:"Partículas compuestas y juicio del hablante primero; luego verbos compuestos, grado, condiciones, apariencia y registro formal; adverbios al final."},
+  N2:{h:"1150–1800 h acumuladas", pace:"2 lecciones por semana · unos 2,5 meses", how:"Partículas formales y de alcance, causa y juicio, もの／こと, obligación y probabilidad, secuencia y contraste, matices y conectores."},
+  N1:{h:"1700–2600 h (3000–4800 h sin base de kanji)", pace:"1–2 lecciones por semana · 3–4 meses", how:"Partículas formales de tiempo y ocasión, alcance, causa, concesión, valoración, obligación, hipótesis, pares paralelos y registro literario."}
+};
 V["ja-lect"] = function(el){
-  el.innerHTML = '<div class="chips" id="ll"></div><div id="lz"></div>';
-  $("#ll").innerHTML = JA.readings.map(function(r,i){ return '<button class="chip" data-i="'+i+'">'+esc(r.t)+'</button>'; }).join("");
-  $$("#ll .chip").forEach(function(b){ b.onclick = function(){ $$("#ll .chip").forEach(function(x){ x.classList.toggle("on", x===b); }); show(+b.dataset.i); }; });
+  el.innerHTML = '<div class="chips" id="lv"></div><div id="lhead"></div><div class="chips" id="ll"></div><div id="lz"></div>';
   var token = 0;
   function stop(){ token++; if (window.speechSynthesis) speechSynthesis.cancel(); $$(".rd-s.on").forEach(function(x){ x.classList.remove("on"); }); var pb = $("#rd-play"); if (pb) pb.textContent = "▶ Leer todo"; }
-  function show(i){
+  function levels(){
+    var cur = S.settings.rLvl || "N5";
+    $("#lv").innerHTML = '<button class="chip'+(cur==="CG"?" on":"")+'" data-l="CG">Congreso</button>'+GL.map(function(l){ return '<button class="chip'+(l===cur?" on":"")+'" data-l="'+l+'">'+l+' <span class="small">'+lesCount(l)+'/20</span></button>'; }).join("");
+    $$("#lv .chip").forEach(function(b){ b.onclick = function(){ S.settings.rLvl = b.dataset.l; S.settings.lesK = null; save(); mode(); }; });
+  }
+  function mode(){
+    levels(); stop(); live.forEach(clearInterval); live = [];
+    var cur = S.settings.rLvl || "N5"; $("#ll").innerHTML = ""; $("#lz").innerHTML = "";
+    if (cur === "CG"){
+      $("#lhead").innerHTML = '<p class="muted small">Lecturas largas sobre el congreso y la investigación (nivel N2).</p>';
+      $("#ll").innerHTML = JA.readings.map(function(r,i){ return '<button class="chip" data-i="'+i+'">'+esc(r.t)+'</button>'; }).join("");
+      $$("#ll .chip").forEach(function(b){ b.onclick = function(){ $$("#ll .chip").forEach(function(x){ x.classList.toggle("on", x===b); }); var i = +b.dataset.i, r = JA.readings[i], furi = JA.furi && JA.furi[i] ? sentences(JA.furi[i]) : null, plain = sentences(r.j);
+        show($("#lz"), {id:"cg-"+i, t:r.t, plain:plain, furi:(furi && furi.length === plain.length) ? furi : null, e:r.e, q:r.q.map(function(x){ return {q:'<p class="jp">'+esc(x.q)+'</p>', o:x.o, a:x.a}; })}); }; });
+      $("#ll .chip").click(); return;
+    }
+    if (S.settings.lesK != null && lesOpen(cur, S.settings.lesK)) lesson(cur, S.settings.lesK); else list(cur);
+  }
+  function list(l){
+    S.settings.lesK = null; save();
+    var n = lesCount(l), E = gEntries(l), studied = 0; E.forEach(function(e){ if (lesDone(l, e.les)) studied++; });
+    var c = CURVE[l], free = !!(S.settings.free && S.settings.free[l]);
+    $("#lhead").innerHTML = '<div class="card"><div class="row" style="margin-top:0;justify-content:space-between"><b>Avance '+l+': '+n+' / 20 lecciones · '+studied+' / '+E.length+' estructuras</b><span class="muted small">'+Math.round(n/20*100)+'%</span></div><div class="pbar"><i style="width:'+(n/20*100)+'%"></i></div>'+
+      '<details style="margin-top:10px"><summary class="small">Curva de aprendizaje y ritmo recomendado</summary><p class="small"><b>Orden de las estructuras:</b> '+esc(c.how)+'</p><p class="small"><b>Horas de estudio orientativas para llegar a '+l+':</b> '+esc(c.h)+'. <b>Ritmo sugerido:</b> '+esc(c.pace)+'.</p><p class="small"><b>Cómo avanza cada lección:</b> 1) estudias sus estructuras; 2) práctica de completar con repaso de lecciones anteriores (necesitas 70 %); 3) lectura que combina todas las estructuras de la lección, con preguntas (necesitas la mitad). Al terminar se desbloquea la siguiente. Las lecturas se alargan a lo largo del nivel.</p>'+
+      '<div class="row"><label class="switch"><input type="checkbox" id="l-free"'+(free?" checked":"")+'> Desbloquear todas (ya domino este nivel)</label></div></details></div>';
+    $("#l-free").onchange = function(){ if (this.checked && !confirm("¿Desbloquear todas las lecciones de "+l+"? Úsalo solo si ya dominas el nivel.")){ this.checked = false; return; } S.settings.free = S.settings.free || {}; S.settings.free[l] = this.checked; save(); list(l); };
+    var L = (window.LESSONS && LESSONS[l]) || [];
+    $("#lz").innerHTML = '<div class="les-grid">'+L.map(function(r, k){ var open = lesOpen(l,k), d = lesDone(l,k), st = (S.lessons[l] && S.lessons[l][k]) || {};
+      return '<button class="les'+(d?" done":"")+(open?"":" locked")+'" data-k="'+k+'"><span class="small muted">Lección '+(k+1)+(d?" · ✓ completada":open?" · disponible":" · 🔒 bloqueada")+'</span><b class="jp">'+esc(r.t)+'</b><span class="les-g">'+lessonEntries(l,k).map(function(e){ return esc(e.p); }).join(" · ")+'</span>'+(open && !d ? '<span class="small muted">'+(st.study?"✓ estudio ":"")+(st.prac>=0.7?"✓ práctica ":"")+'</span>' : '')+'</button>'; }).join("")+'</div>';
+    $$("#lz .les").forEach(function(b){ b.onclick = function(){ var k = +b.dataset.k; if (!lesOpen(l, k)){ toast("Termina la lección anterior para desbloquearla"); return; } lesson(l, k); }; });
+  }
+  function lesson(l, k){
+    S.settings.lesK = k; save(); stop();
+    var r = LESSONS[l][k], E = lessonEntries(l, k), st = lesState(l, k);
+    $("#lhead").innerHTML = '<div class="row" style="margin-top:0"><button class="btn ghost" id="l-back">← Lecciones '+l+'</button><b class="jp">Lección '+(k+1)+' · '+esc(r.t)+'</b>'+(st.done?' <span class="good">✓</span>':'')+'</div><div class="chips" id="l-steps"></div>';
+    $("#l-back").onclick = function(){ list(l); };
+    function steps(cur){ $("#l-steps").innerHTML = [["s","1 · Estudiar",st.study],["p","2 · Práctica",st.prac>=0.7],["r","3 · Lectura",st.read]].map(function(x){ return '<button class="chip'+(x[0]===cur?" on":"")+'" data-s="'+x[0]+'">'+(x[2]?"✓ ":"")+x[1]+'</button>'; }).join(""); $$("#l-steps .chip").forEach(function(b){ b.onclick = function(){ go(b.dataset.s); }; }); }
+    function finish(){ if (st.prac >= 0.7 && st.read && !st.done){ st.done = 1; save(); levels(); toast(k < 19 ? "¡Lección completada! Se desbloqueó la lección "+(k+2) : "¡Completaste las 20 lecciones de "+l+"!"); } }
+    function go(s){
+      stop(); live.forEach(clearInterval); live = []; steps(s); var z = $("#lz");
+      if (s === "s"){
+        z.innerHTML = '<p class="muted small">Estructuras de esta lección. Ábrelas, escucha los ejemplos y fíjate en la parte en color.</p><div'+(S.settings.furi?"":' class="nofuri"')+'>'+E.map(gCard).join("")+'</div><div class="row"><button class="btn" id="l-ok">Ya las estudié → Práctica</button></div>';
+        z.onclick = function(ev){ var b = ev.target.closest("[data-les]"); if (b) ev.preventDefault(); };
+        $("#l-ok").onclick = function(){ st.study = 1; save(); go("p"); };
+      } else if (s === "p"){
+        if (!st.study){ z.innerHTML = '<div class="card">Primero estudia las estructuras de la lección.</div>'; return; }
+        var prev = []; for (var j=0;j<k;j++) prev = prev.concat(lessonEntries(l, j));
+        var items = shuffle(E.map(clozeItem).concat(shuffle(prev).slice(0, Math.min(4, prev.length)).map(clozeItem)).filter(Boolean));
+        z.innerHTML = '<p class="muted small">Completa la parte que falta. Incluye '+Math.min(4, prev.length)+' preguntas de repaso de lecciones anteriores. Necesitas 70 % para aprobar.</p><div id="l-q"></div>';
+        quiz($("#l-q"), items, "grammar", function(){ go("p"); }, null, function(ok, n){
+          var pass = ok/n >= 0.7; if (ok/n > (st.prac||0)) st.prac = ok/n; save(); finish();
+          setTimeout(function(){ var c = $("#l-q .card"); if (c) c.insertAdjacentHTML("beforeend", pass ? '<p class="good"><b>Aprobada.</b> Sigue con la lectura.</p><div class="row"><button class="btn" id="l-to-r">Ir a la lectura →</button></div>' : '<p class="bad"><b>Necesitas al menos 70 %.</b> Repasa las estructuras y vuelve a intentarlo.</p>'); var b = $("#l-to-r"); if (b) b.onclick = function(){ go("r"); }; }, 0);
+        });
+      } else {
+        if (!(st.prac >= 0.7)){ z.innerHTML = '<div class="card">Aprueba primero la práctica (70 %) para abrir la lectura.</div>'; return; }
+        var plain = sentences(plainJa(r.f)), furi = sentences(r.f);
+        show(z, {id:"les-"+l+"-"+k, t:r.t, plain:plain, furi:furi.length === plain.length ? furi : null, e:r.e, tags:E,
+          q:r.q.map(function(x){ var m = mixOpts(x.slice(1,4), x[4]); return {q:'<p>'+esc(x[0])+'</p>', o:m.o, a:m.a}; }),
+          end:function(ok, n){ if (ok/n >= 0.5){ st.read = 1; save(); finish(); setTimeout(function(){ var c = $("#lq .card"); if (c) c.insertAdjacentHTML("beforeend", '<p class="good"><b>Lección completada.</b></p>'+(k < 19 ? '<div class="row"><button class="btn" id="l-next">Lección '+(k+2)+' →</button></div>' : '')); var b = $("#l-next"); if (b) b.onclick = function(){ lesson(l, k+1); }; }, 0); }
+            else setTimeout(function(){ var c = $("#lq .card"); if (c) c.insertAdjacentHTML("beforeend", '<p class="bad">Vuelve a leer el texto (puedes ver la traducción) e inténtalo otra vez.</p>'); }, 0); }});
+      }
+    }
+    go(!st.study ? "s" : !(st.prac >= 0.7) ? "p" : "r");
+  }
+  function show(z, rd){
     live.forEach(clearInterval); live = []; stop();
-    var r = JA.readings[i], plain = sentences(r.j), furi = JA.furi && JA.furi[i] ? sentences(JA.furi[i]) : null;
-    if (furi && furi.length !== plain.length) furi = null;
-    var z = $("#lz");
-    z.innerHTML = '<div class="card"><h3 class="jp" style="margin-top:0">'+esc(r.t)+'</h3>'+
+    var plain = rd.plain, furi = rd.furi;
+    z.innerHTML = '<div class="card"><h3 class="jp" style="margin-top:0">'+esc(rd.t)+'</h3>'+
+      (rd.tags ? '<p class="small">Estructuras: '+rd.tags.map(function(e){ return '<b class="jp gk">'+esc(e.p)+'</b>'; }).join(" · ")+' <span class="muted">(en color dentro del texto)</span></p>' : '')+
       '<div class="row" style="margin-top:0"><label class="switch"><input type="checkbox" id="rd-furi"'+(S.settings.furi?" checked":"")+(furi?"":" disabled")+'> Furigana</label>'+
       '<label class="switch"><input type="checkbox" id="rd-slow"> Lento</label></div>'+
-      '<div class="rd-text'+(S.settings.furi?"":" nofuri")+'" id="rd-text">'+plain.map(function(p,k){ return '<span class="rd-s" data-k="'+k+'" title="Toca para escuchar esta frase">'+(furi ? rubyHtml(furi[k]) : esc(p))+'</span>'; }).join("")+'</div>'+
+      '<div class="rd-text'+(S.settings.furi?"":" nofuri")+'" id="rd-text">'+plain.map(function(p,k){ return '<span class="rd-s" data-k="'+k+'" title="Toca para escuchar esta frase">'+(furi ? jaHtml(furi[k]) : esc(p))+'</span>'; }).join("")+'</div>'+
       '<p class="muted small">Toca una frase para escucharla sola.</p>'+
       '<div class="row"><button class="btn" id="rd-play">▶ Leer todo</button><button class="btn ghost" id="rd-stop">■ Detener</button></div>'+
-      '<details style="margin-top:12px"><summary>Traducción</summary><p class="muted">'+esc(r.e)+'</p></details></div>'+
+      '<details style="margin-top:12px"><summary>Traducción</summary><p class="muted">'+esc(rd.e)+'</p></details></div>'+
       '<div class="card"><b>Graba tu lectura.</b> Lee el texto en voz alta, escucha tu grabación y compárala con la lectura de la app. Fíjate en las vocales largas, las consonantes dobles (っ) y las pausas en cada 「、」.<div class="row" id="rd-rec"></div></div>'+
-      '<div id="lq"></div><div class="card"><b>Después:</b> resume el texto en voz alta en 3 frases en japonés (60 s).<div class="row" id="lc"></div><div class="row" id="lr"></div></div>';
+      '<div id="lq"></div><div class="card"><b>Después:</b> resume el texto en voz alta en japonés'+(rd.tags ? ' usando al menos tres de sus estructuras' : ' en 3 frases')+' (60 s).<div class="row" id="lc"></div><div class="row" id="lr"></div></div>';
     $("#rd-furi").onchange = function(){ S.settings.furi = this.checked; save(); $("#rd-text").classList.toggle("nofuri", !this.checked); };
     function say1(k, tk, next){
       if (!window.speechSynthesis){ toast("Este navegador no tiene voz sintética"); return; }
@@ -325,10 +473,10 @@ V["ja-lect"] = function(el){
     $("#rd-stop").onclick = stop;
     $$(".rd-s").forEach(function(x){ x.onclick = function(){ stop(); say1(+x.dataset.k, token, false); }; });
     recorder($("#rd-rec"));
-    quiz($("#lq"), r.q.map(function(x){ return {q:'<p class="jp">'+esc(x.q)+'</p>', o:x.o, a:x.a}; }), "reading");
+    quiz($("#lq"), rd.q, "reading", null, null, function(ok, n){ if (!S.readDone[rd.id]){ S.readDone[rd.id] = 1; save(); } if (rd.end) rd.end(ok, n); });
     countdown($("#lc"), 60); recorder($("#lr"));
   }
-  $("#ll .chip").click();
+  mode();
 };
 
 V["ja-pron"] = function(el){
@@ -345,6 +493,77 @@ V["ja-pron"] = function(el){
 
 V["ja-rec"] = function(el){
   el.innerHTML = '<div class="card"><h3 style="margin-top:0">Tus libros (carpeta Japones)</h3><p class="muted small">Se abren en el navegador porque la app está dentro de la misma carpeta.</p><table>'+JA.books.map(function(b){ return '<tr><td><a href="../'+encodeURIComponent(b[0])+'" target="_blank">'+esc(b[0].replace(/^\(日本語総まとめ\).*? - /,""))+'</a></td><td class="small">'+esc(b[1])+'</td></tr>'; }).join("")+'</table></div><div class="card"><h3 style="margin-top:0">Sitios de referencia</h3><table>'+JA.resources.map(function(r){ return '<tr><td><a href="'+r[1]+'" target="_blank">'+esc(r[0])+'</a></td><td class="small">'+esc(r[2])+'</td></tr>'; }).join("")+'</table></div>';
+};
+
+// ---------- Simulacros JLPT por nivel ----------
+// Estructura y tiempos: páginas de simulacro de jlptsensei.com (basadas en la muestra oficial).
+// Puntuación: sistema del JLPT (0–180; mínimo por sección 19, o 38 en la sección combinada de N4/N5). Verifica en jlpt.jp.
+var SIMINFO = {
+  N5:{sec:[["言語知識（文字・語彙） · vocabulario",25],["言語知識（文法）・読解 · gramática y lectura",50],["聴解 · comprensión auditiva (4 partes)",30]], pass:80, score:[["言語知識・読解",120,38],["聴解",60,19]]},
+  N4:{sec:[["言語知識（文字・語彙） · vocabulario",30],["言語知識（文法）・読解 · gramática y lectura",60],["聴解 · comprensión auditiva (4 partes)",35]], pass:90, score:[["言語知識・読解",120,38],["聴解",60,19]]},
+  N3:{sec:[["言語知識（文字・語彙） · vocabulario",30],["言語知識（文法）・読解 · gramática y lectura",70],["聴解 · comprensión auditiva (5 partes)",40]], pass:95, score:[["言語知識",60,19],["読解",60,19],["聴解",60,19]]},
+  N2:{sec:[["言語知識（文字・語彙・文法）・読解 · vocabulario, gramática y lectura",105],["聴解 · comprensión auditiva (5 partes)",50]], pass:90, score:[["言語知識",60,19],["読解",60,19],["聴解",60,19]]},
+  N1:{sec:[["言語知識（文字・語彙・文法）・読解 · vocabulario, gramática y lectura",110],["聴解 · comprensión auditiva (5 partes)",60]], pass:100, score:[["言語知識",60,19],["読解",60,19],["聴解",60,19]]}
+};
+function simItems(l){
+  var items = [], K = (JLPT && JLPT.kanji && JLPT.kanji[l]) || [], ex = [];
+  K.forEach(function(s){ var p = s.split("|"); (p[4]||"").split("^").forEach(function(e){ var w = e.split("~"); if (w.length === 3 && /[一-鿿]/.test(w[0])) ex.push(w); }); });
+  ex = shuffle(ex);
+  ex.slice(0, 4).forEach(function(w){ var o = [w[1]]; ex.forEach(function(x){ if (o.length < 4 && o.indexOf(x[1]) < 0 && x[1].length === w[1].length) o.push(x[1]); }); ex.forEach(function(x){ if (o.length < 4 && o.indexOf(x[1]) < 0) o.push(x[1]); }); o = shuffle(o);
+    items.push({sec:"v", q:'<div class="muted small">文字・語彙 · ¿Cómo se lee la palabra subrayada?</div><p class="jp big"><u>'+esc(w[0])+'</u></p>', o:o, a:o.indexOf(w[1]), e:esc(w[0])+' = '+esc(w[1])+' · '+esc(w[2])}); });
+  var V = shuffle((window.VOCAB && VOCAB[l]) || []).map(function(s){ return s.split("|"); });
+  V.slice(0, 4).forEach(function(w){ var o = [w[2]]; V.forEach(function(x){ if (o.length < 4 && o.indexOf(x[2]) < 0) o.push(x[2]); }); o = shuffle(o);
+    items.push({sec:"v", q:'<div class="muted small">文字・語彙 · ¿Qué significa?</div><p class="jp big">'+esc(w[0])+'</p>', o:o, a:o.indexOf(w[2]), e:esc(w[0])+'（'+esc(w[1])+'）'}); });
+  shuffle(gEntries(l)).slice(0, 8).forEach(function(e){ var c = clozeItem(e); if (c){ c.sec = "g"; c.q = '<div class="muted small">文法 · Elige lo que va en ＿＿</div>'+c.q.replace(/<p class="muted small">[\s\S]*?<\/p>$/, ""); items.push(c); } });
+  shuffle(((window.LESSONS && LESSONS[l]) || []).map(function(r, k){ return r; })).slice(0, 2).forEach(function(r){
+    r.q.forEach(function(x){ var m = mixOpts(x.slice(1,4), x[4]); items.push({sec:"r", q:'<div class="muted small">読解 · Lee el texto y responde</div><div class="rd-text nofuri" style="font-size:18px">'+esc(plainJa(r.f))+'</div><p><b>'+esc(x[0])+'</b></p>', o:m.o, a:m.a, e:'<span class="muted small">'+esc(r.e)+'</span>'}); }); });
+  var G = shuffle(gEntries(l));
+  G.slice(0, 6).forEach(function(e){ var o = [e.t]; G.forEach(function(x){ if (o.length < 4 && o.indexOf(x.t) < 0 && x !== e) o.push(x.t); }); o = shuffle(o);
+    items.push({sec:"l", say:plainJa(e.x), q:'<div class="muted small">聴解 · Escucha y elige el significado</div><p>'+sayBtn(plainJa(e.x), "ja-JP", "▶ Escuchar otra vez")+'</p>', o:o, a:o.indexOf(e.t), e:'<span class="jp">'+jaHtml(e.x)+'</span>'}); });
+  return items;
+}
+V["ja-sim"] = function(el){
+  el.innerHTML = '<div class="chips" id="sv"></div><div id="sz"></div>';
+  function draw(){
+    var l = S.settings.simLvl || "N3", I = SIMINFO[l], H = (S.sims && S.sims[l]) || [];
+    $("#sv").innerHTML = GL.map(function(x){ return '<button class="chip'+(x===l?" on":"")+'" data-l="'+x+'">'+x+'</button>'; }).join("");
+    $$("#sv .chip").forEach(function(b){ b.onclick = function(){ S.settings.simLvl = b.dataset.l; save(); draw(); }; });
+    $("#sz").innerHTML = '<div class="card"><h3 style="margin-top:0">Examen '+l+': estructura</h3><table>'+I.sec.map(function(s){ return '<tr><td class="jp" style="font-size:15px">'+esc(s[0])+'</td><td>'+s[1]+' min</td></tr>'; }).join("")+'</table>'+
+      '<p class="small">Para aprobar: <b>'+I.pass+' / 180</b> y el mínimo de cada sección: '+I.score.map(function(s){ return esc(s[0])+' '+s[2]+'/'+s[1]; }).join(" · ")+'.</p>'+
+      '<div class="row"><a class="btn" target="_blank" href="https://jlptsensei.com/downloads/jlpt-'+l.toLowerCase()+'-practice-test/">Simulacro '+l+' en PDF con audio (jlptsensei)</a><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+l.toLowerCase()+'-vocabulary-list/">Vocabulario '+l+'</a><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+l.toLowerCase()+'-kanji-list/">Kanji '+l+'</a><a class="btn ghost" target="_blank" href="https://www.jlpt.jp/e/">Sitio oficial JLPT</a></div>'+
+      '<p class="muted small">El PDF de jlptsensei se basa en la muestra oficial: imprímelo y hazlo con los tiempos reales. Aquí tienes además un mini simulacro con el contenido de la app.</p></div>'+
+      '<div class="card"><h3 style="margin-top:0">Mini simulacro '+l+' (26 preguntas · 20 min)</h3><p class="small">8 de vocabulario y kanji, 8 de gramática, 4 de lectura y 6 de audio. El resultado se escala a la puntuación del JLPT para orientarte.</p><div class="row"><button class="btn" id="s-go">Empezar</button></div>'+
+      (H.length ? '<h4>Historial</h4><table>'+H.slice(-8).reverse().map(function(h){ return '<tr><td>'+h.d+'</td><td>'+h.s+' / 180</td><td class="'+(h.p?"good":"bad")+'">'+(h.p?"aprobado":"no aprobado")+'</td></tr>'; }).join("")+'</table>' : '')+'</div>';
+    $("#s-go").onclick = function(){ run(l); };
+  }
+  function run(l){
+    var items = simItems(l), i = 0, ans = [], I = SIMINFO[l], z = $("#sz"), end = Date.now() + 20*60000;
+    live.forEach(clearInterval); live = [];
+    function clock(){ var c = $("#s-clock"); if (!c) return; var s = Math.round((end - Date.now())/1000); c.textContent = s > 0 ? fmt(s) : "Tiempo agotado"; c.classList.toggle("bad", s <= 60); }
+    every(clock, 1000);
+    function show(){
+      if (i >= items.length) return result();
+      var it = items[i];
+      z.innerHTML = '<div class="card"><div class="row" style="margin-top:0;justify-content:space-between"><span class="muted small">'+(i+1)+' / '+items.length+'</span><b id="s-clock"></b></div><div class="q">'+it.q+'</div><div class="opts">'+it.o.map(function(o,k){ return '<button class="opt" data-k="'+k+'">'+esc(o)+'</button>'; }).join("")+'</div><div class="row"><button class="btn ghost" id="s-quit">Terminar ahora</button></div></div>';
+      clock(); if (it.say) speak(it.say, "ja-JP", .9);
+      $$(".opt", z).forEach(function(b){ b.onclick = function(){ ans[i] = +b.dataset.k === it.a; i++; show(); }; });
+      $("#s-quit").onclick = function(){ if (confirm("¿Terminar el simulacro? Las preguntas sin responder cuentan como falladas.")) result(); };
+    }
+    function result(){
+      live.forEach(clearInterval); live = []; if (window.speechSynthesis) speechSynthesis.cancel();
+      function ratio(secs){ var n = 0, ok = 0; items.forEach(function(it, k){ if (secs.indexOf(it.sec) >= 0){ n++; if (ans[k]) ok++; } }); return n ? ok/n : 0; }
+      var parts = I.score.length === 2 ? [ratio(["v","g","r"]), ratio(["l"])] : [ratio(["v","g"]), ratio(["r"]), ratio(["l"])];
+      var pts = parts.map(function(r, k){ return Math.round(r * I.score[k][1]); }), total = pts.reduce(function(a,b){ return a+b; }, 0);
+      var pass = total >= I.pass && pts.every(function(p, k){ return p >= I.score[k][2]; });
+      S.sims = S.sims || {}; (S.sims[l] = S.sims[l] || []).push({d:dkey(), s:total, p:pass}); save(); rec("sim-"+l, ans.filter(Boolean).length, items.length);
+      z.innerHTML = '<div class="card"><div class="big">'+total+' / 180</div><p class="'+(pass?"good":"bad")+'"><b>'+(pass ? "Aprobarías con este nivel." : "Todavía no alcanzas el aprobado.")+'</b> Aprobado: '+I.pass+' y mínimo por sección.</p><table>'+I.score.map(function(s, k){ return '<tr><td class="jp">'+esc(s[0])+'</td><td>'+pts[k]+' / '+s[1]+'</td><td class="'+(pts[k]>=s[2]?"good":"bad")+'">mín. '+s[2]+'</td></tr>'; }).join("")+'</table>'+
+        '<details style="margin-top:10px"><summary>Revisar respuestas</summary>'+items.map(function(it, k){ return '<div class="g-mini"><div>'+it.q+'</div><p class="'+(ans[k]?"good":"bad")+'">'+(ans[k]?"✓":"✗")+' '+esc(it.o[it.a])+'</p><div class="small">'+(it.e||"")+'</div></div>'; }).join("")+'</details>'+
+        '<div class="row"><button class="btn" id="s-again">Otro simulacro</button><button class="btn ghost" id="s-back">Volver</button></div></div>';
+      $("#s-again").onclick = function(){ run(l); }; $("#s-back").onclick = draw;
+    }
+    show();
+  }
+  draw();
 };
 
 // ---------- Vistas: inglés ----------
@@ -418,7 +637,7 @@ V["progreso"] = function(el){
 };
 
 // ---------- Router ----------
-var TITLES = {"hoy":"Hoy","ja-keigo":"Keigo 敬語","ja-frases":"Frases de networking","ja-vocab":"Tarjetas de repaso","ja-gram":"Gramática N3 / N2","ja-rol":"Simulaciones","ja-lect":"Lectura 読解","ja-pron":"Pronunciación 発音","ja-rec":"Libros y recursos","en-pres":"Presentación oral","en-qa":"Preguntas y respuestas","en-vocab":"Academic vocabulary","en-err":"Errores frecuentes","en-pron":"Pronunciación en inglés","en-speak":"Speaking","progreso":"Progreso y ajustes"};
+var TITLES = {"hoy":"Hoy","ja-keigo":"Keigo 敬語","ja-frases":"Frases de networking","ja-vocab":"Tarjetas de repaso","ja-gram":"Gramática N5 → N1","ja-rol":"Simulaciones","ja-lect":"Lecciones y lectura 読解","ja-sim":"Simulacros JLPT 模擬試験","ja-pron":"Pronunciación 発音","ja-rec":"Libros y recursos","en-pres":"Presentación oral","en-qa":"Preguntas y respuestas","en-vocab":"Academic vocabulary","en-err":"Errores frecuentes","en-pron":"Pronunciación en inglés","en-speak":"Speaking","progreso":"Progreso y ajustes"};
 function route(){
   live.forEach(clearInterval); live = []; if (window.speechSynthesis) speechSynthesis.cancel();
   var r = location.hash.slice(1); if (!V[r]) r = "hoy";

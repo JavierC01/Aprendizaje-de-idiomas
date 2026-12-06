@@ -88,6 +88,16 @@ if (!JLPT.compounds.N1.length){
   });
   if (ch) save();
 })();
+// Migración: kanji que cambiaron de nivel (revisión con jlptsensei.com) conservan su progreso
+(function relevel(){
+  var ch = false;
+  Object.keys(J.box).forEach(function(id){
+    var m = /^(Nd).k.(.)$/.exec(id), k = m && KMAP[m[2]]; if (!k || k.lvl === m[1]) return;
+    var nid = k.lvl+".k."+k.c; if (!J.box[nid] || J.box[nid][0] < J.box[id][0]) J.box[nid] = J.box[id];
+    delete J.box[id]; ch = true;
+  });
+  if (ch) save();
+})();
 
 // ---------- Progreso (cajas de Leitner) ----------
 var INT = [0,1,2,4,8,16];
