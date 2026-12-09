@@ -22,10 +22,19 @@ GRAMÁTICA, LECCIONES Y SIMULACROS (N5 a N1)
   estructuras, 2) práctica con repaso de lecciones anteriores (70 % para
   aprobar), 3) lectura que combina todas sus estructuras, con preguntas. Al
   terminarla se desbloquea la siguiente; barra de avance por nivel.
-- Simulacros JLPT: estructura y tiempos de cada nivel, puntuación para aprobar,
-  enlace al simulacro en PDF con audio de jlptsensei y un mini simulacro de 26
-  preguntas con puntuación escalada a 180.
-- Tarjetas: mazos de vocabulario N5 a N1 (150 palabras cada uno).
+- Lecturas por estructura: 5 lecturas por nivel (25 en total, de 3 a 5 párrafos).
+  Los kanji del nivel van resaltados y cada estructura gramatical es clicable:
+  abre un panel lateral con su uso, estructura básica y ejemplo. Con
+  traducción por párrafo, audio y preguntas de comprensión (data-lx-nX.js).
+- Simulacros JLPT: una pestaña por nivel (Simulacro N5 … N1). Cada una trae el
+  simulacro oficial completo de jlptsensei (hoja de respuestas, PDF por sección,
+  audios de la audición, cronómetro por sección, clave y guion), un registro de
+  resultado estimado y un mini simulacro de 26 preguntas escalado a 180.
+- Tarjetas: mazos de vocabulario N5 a N1 (150–167 palabras), alineados con los
+  niveles de jlptsensei: las palabras que el sitio pone en otro nivel se pasaron
+  a ese mazo sin perder el progreso del resto.
+- Verificación con jlptsensei.com (8-12-2026): gramática 848/848 estructuras,
+  kanji N5–N2 idénticos, N1 ampliado con sus 385 kanji que faltaban.
 - Datos: data-gl-nX.js (lista de gramática), data-lec-nX.js (lecciones),
   data-gram-nX.js (fichas detalladas con mini lecturas), data-vocab.js.
   Furigana como 漢字{かんじ}; parte clave entre [corchetes].
@@ -44,11 +53,28 @@ No usa internet ni paquetes de npm: todo es HTML y JavaScript local.
 
 JLPT N5 -> N1 (meta N2)
 Recorrido desde N5 (con hiragana/katakana como punto de partida) hasta N1, con meta N2.
-Incluye 2218 kanji JLPT (N5 a N1), revisados con las listas de jlptsensei.com
-y con todos los ejemplos en español:
+Incluye 2603 kanji JLPT (N5 a N1), revisados con las listas de jlptsensei.com
+y con todos los ejemplos en español. Cada kanji lleva una etiqueta de uso
+(uso común, nombre propio o arcaico/raro) y la lista se puede filtrar por ella:
 lectura de kanji, palabras compuestas, conjugación de verbos, formar oraciones,
 audio, simulacro por nivel y listas. N1 incluye verbos y oraciones. Su progreso se guarda aparte; usa los
 botones Exportar/Importar de esa pestaña para la copia de seguridad.
+
+MENU LATERAL
+Arriba, el recuadro "Hoy" muestra los días que faltan para DTE, el enfoque del día,
+el siguiente bloque del plan de esta noche (clic para ir) y el avance: minutos de
+estudio frente a la meta diaria (se cambia en Progreso y ajustes; 150 min por
+defecto), bloques del plan completados y avance JLPT hacia la meta N2.
+Debajo, secciones desplegables: Preparación JLPT, Frases de networking,
+Pronunciación, Recursos (libros, sitios de japonés, de inglés y para el viaje),
+Japonés para viajeros e Inglés. La app recuerda qué secciones dejaste abiertas.
+
+JAPONES PARA VIAJEROS
+Frases de supervivencia para quien no sabe japonés, con audio, romaji y furigana
+(se pueden ocultar): saludar y agradecer, restaurante y konbini, pedir y entender
+indicaciones, bus/tren/shinkansen y ayuda/emergencias. Cada tema tiene "Para decir",
+"Lo que vas a oír" (con cómo responder), carteles que verás, consejos y un
+ejercicio. "Repaso: ¿qué te dijeron?" entrena el oído solo con audio.
 
 CREDITOS DE DATOS
 KANJIDIC2 y JMdict (c) Electronic Dictionary Research and Development Group (EDRDG),

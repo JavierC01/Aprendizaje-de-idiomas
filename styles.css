@@ -80,3 +80,56 @@ ruby rt{font-size:.5em;color:var(--muted);font-weight:400}
 .les:hover{border-color:var(--accent2)}.les b{font-size:17px}.les.done{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel))}.les.locked{opacity:.5;cursor:not-allowed}
 .g-mini{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .les .les-g{font-family:var(--jp);font-size:14px;line-height:1.5;color:var(--muted)}
+
+/* Etiqueta de uso de kanji (revisión con jlptsensei) */
+.pill.uso-comun{background:color-mix(in srgb,var(--good) 15%,var(--panel));color:var(--good)}
+.pill.uso-nombre{background:color-mix(in srgb,var(--accent2) 15%,var(--panel));color:var(--accent2)}
+.pill.uso-arcaico{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent)}
+
+/* Lecturas por estructura: kanji del nivel resaltados, estructuras clicables y panel lateral */
+.lx-text p{margin:0 0 1.1em}
+.lx-k{color:var(--accent2);font-weight:700}
+.lx-text.nok .lx-k{color:inherit;font-weight:inherit}
+.lx-g{background:color-mix(in srgb,var(--accent) 14%,transparent);border-bottom:2px solid var(--accent);border-radius:4px;cursor:pointer;padding:0 1px}
+.lx-g:hover,.lx-g.on{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.lx-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(420px,92vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.18);padding:18px 20px 40px;overflow:auto;transform:translateX(105%);transition:transform .25s;z-index:50}
+.drawer.open{transform:none}
+.drawer .x{position:absolute;top:10px;right:12px;border:0;background:transparent;color:var(--muted);font-size:22px;cursor:pointer}
+.drawer h3{margin:4px 30px 6px 0;font-family:var(--jp);font-size:24px}
+
+/* Simulacro oficial */
+.sim-sec{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.sim-sec h4{margin:0 0 6px}
+.sim-sec audio{width:100%;max-width:360px;height:36px}
+.sim-aud{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+select.jl-uso{max-width:230px}
+
+/* Barra lateral: resumen de hoy y secciones desplegables */
+.today{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 2px 10px}
+nav .today a.today-h{display:block;padding:0;font-weight:800;font-size:15px;color:var(--accent);background:none}
+.today-d{font-size:13px;margin-top:2px}.today-d b{font-size:22px;font-variant-numeric:tabular-nums}
+.today-f{font-size:12px;color:var(--muted);margin-bottom:6px}
+nav .today a.today-nx,.today-nx{display:block;font-size:12.5px;line-height:1.35;padding:6px 8px;margin:0 0 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+nav .today a.today-nx:hover{border-color:var(--accent2);background:var(--panel)}
+.today-nx span{display:block;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.today-m{margin-top:6px;font-size:12px}.today-m>div:first-child{display:flex;justify-content:space-between;gap:6px}.today-m b{font-variant-numeric:tabular-nums}
+.today-m .pbar{height:6px;margin-top:3px}
+nav details.grp{margin:2px 0}
+nav details.grp summary{list-style:none;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+nav details.grp summary::-webkit-details-marker{display:none}
+nav details.grp summary:before{content:"▸";color:var(--muted);transition:transform .15s;display:inline-block}
+nav details.grp[open] summary:before{transform:rotate(90deg)}
+nav details.grp summary:hover{background:var(--soft)}
+nav details.grp a{padding-left:24px;font-size:13.5px}
+nav details.grp h5{margin:6px 0 2px 24px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+nav a.solo{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 8px 8px;padding-top:10px}
+/* Japonés para viajeros */
+.via-t td{vertical-align:middle}.via-t td.via-j{width:55%}
+.via-ro{font-size:13px;color:var(--accent2);font-style:italic}
+.via-signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.via-sign{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+.via-sign .jp{font-size:22px}
+@media (max-width:760px){nav{display:block}nav details.grp a{display:block}.via-t td.via-j{width:auto}}
+.today .pbar{background:var(--line)}

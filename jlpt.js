@@ -67,7 +67,12 @@ function sample(v, f){
 // ---------- Kanji N5–N1 (data-kanji.js) ----------
 // Cada kanji: {c, on, kun, m, ex:[[palabra, lectura, glosa]], lvl}
 var KMAP = {};
-function parseK(s, lvl){ var p = split(s); return {c:p[0], on:p[1], kun:p[2], m:p[3], lvl:lvl, ex:(p[4] ? p[4].split("^").map(function(e){ return e.split("~"); }) : [])}; }
+// Etiqueta de uso (data-kanji.js): común, nombre propio o arcaico
+var USO = JLPT.kanjiUso || {nombre:"", arcaico:""};
+function usoOf(c){ return USO.arcaico.indexOf(c) >= 0 ? "arcaico" : USO.nombre.indexOf(c) >= 0 ? "nombre" : "comun"; }
+var USO_TXT = {comun:"Uso común", nombre:"Nombre propio", arcaico:"Arcaico / raro"};
+function usoPill(k){ return '<span class="pill uso-'+k.uso+'">'+USO_TXT[k.uso]+'</span>'; }
+function parseK(s, lvl){ var p = split(s); return {c:p[0], on:p[1], kun:p[2], m:p[3], lvl:lvl, uso:usoOf(p[0]), ex:(p[4] ? p[4].split("^").map(function(e){ return e.split("~"); }) : [])}; }
 L.forEach(function(l){ (JLPT.kanji[l] || []).forEach(function(s){ var k = parseK(s, l); KMAP[k.c] = k; }); });
 function klist(lvl){ return (JLPT.kanji[lvl] || []).map(function(s){ return KMAP[s.charAt(0)]; }); }
 // N1: compuestas generadas con las palabras de ejemplo de sus kanji
@@ -128,6 +133,8 @@ function queue(lvl, type){
   return due.concat(nw).slice(0, J.settings.per);
 }
 function current(){ if (!J.kana.ok) return "kana"; for (var i=0;i<L.length;i++) if (progress(L[i]).pct < 80) return L[i]; return "N1"; }
+// Resumen para la barra lateral: nivel actual y avance medio de N5 hasta la meta
+window.JLPTStatus = function(){ var g = L.indexOf(JLPT.goal), sum = 0; for (var i=0;i<=g;i++) sum += progress(L[i]).pct; return {cur:current(), goal:JLPT.goal, pct:Math.round(sum/(g+1))}; };
 
 // ---------- Estilos propios ----------
 var css = document.createElement("style");
@@ -145,7 +152,7 @@ document.addEventListener("DOMContentLoaded", function(){ if (mine()) render(); 
 
 function render(){
   on = true; if (window.speechSynthesis) speechSynthesis.cancel();
-  $$("#nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#jlpt"); });
+  $$("#nav details a, #nav a.solo").forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#jlpt"); }); if (window.navSync) navSync(); if (window.updateSide) updateSide();
   $("#title").textContent = "JLPT N5 → N1"; document.title = "JLPT · Estudio DTE";
   $("#view").innerHTML = '<div class="card" id="jl-path"></div><div class="chips" id="jl-lv"></div><div class="chips" id="jl-tabs"></div><div id="jl-area"></div>';
   drawPath(); drawLevels(); drawTabs(); window.scrollTo(0,0);
@@ -212,7 +219,7 @@ function kanjiTab(area, lvl){
       if (g) ok++; grade(q[i], g);
       var other = g ? "" : (function(){ var w = KMAP[b.dataset.c]; return '<p class="muted small">La ficha que elegiste corresponde a <span class="jp">'+esc(w.c)+'</span> ('+esc(w.m)+').</p>'; })();
       $(".fb", area).innerHTML = (g ? '<b class="good">¡Correcto!</b>' : '<b class="bad">No era esa.</b>')+other+
-        '<p><b>'+esc(k.m)+'</b></p><p class="jp" style="font-size:17px">音: '+esc(k.on)+'<br>訓: '+esc(k.kun)+'</p>'+exHtml(k)+
+        '<p><b>'+esc(k.m)+'</b> '+usoPill(k)+'</p><p class="jp" style="font-size:17px">音: '+esc(k.on)+'<br>訓: '+esc(k.kun)+'</p>'+exHtml(k)+
         '<div class="row" style="justify-content:center"><button class="btn jl-nx">Siguiente →</button></div>';
       if (k.ex[0]) speak(k.ex[0][1]);
       $(".jl-nx", area).onclick = function(){ i++; show(); };
@@ -357,15 +364,17 @@ function dots(id){ var b = J.box[id] ? J.box[id][0] : 0, s = ""; for (var i=0;i<
 var CREDITS = '<p class="muted small">Datos de kanji y palabras de ejemplo: KANJIDIC2 y JMdict © Electronic Dictionary Research and Development Group (<a href="https://www.edrdg.org/edrdg/licence.html" target="_blank">EDRDG</a>), licencia CC BY-SA 4.0. Niveles JLPT: <a href="https://github.com/davidluzgouveia/kanji-data" target="_blank">kanji-data</a> (D. Gouveia, MIT), basado en las listas de <a href="http://www.tanos.co.uk/jlpt/" target="_blank">Jonathan Waller</a>. Las glosas marcadas (en) están en inglés.</p>';
 function listTab(area, lvl){
   var K = klist(lvl), shown = 0, STEP = 100;
-  area.innerHTML = '<details class="card" open><summary>Kanji '+lvl+' ('+K.length+')</summary><input type="text" class="jl-find" placeholder="Buscar kanji, lectura o significado" style="margin:10px 0"><div class="jl-scroll"><table class="jl-kt"><tr><th>Kanji</th><th>音読み</th><th>訓読み</th><th>Significado</th><th>Ejemplo</th><th>Dominio</th></tr></table></div><div class="row"><button class="btn ghost jl-more">Mostrar más</button><span class="muted small jl-cnt"></span></div></details>'+
+  function cnt(u){ return K.filter(function(k){ return k.uso === u; }).length; }
+  area.innerHTML = '<details class="card" open><summary>Kanji '+lvl+' ('+K.length+')</summary><div class="row"><input type="text" class="jl-find" placeholder="Buscar kanji, lectura o significado" style="max-width:300px"><select class="jl-uso"><option value="">Todos los usos</option><option value="comun">Uso común ('+cnt("comun")+')</option><option value="nombre">Nombre propio ('+cnt("nombre")+')</option><option value="arcaico">Arcaico / raro ('+cnt("arcaico")+')</option></select></div><div class="jl-scroll"><table class="jl-kt"><tr><th>Kanji</th><th>音読み</th><th>訓読み</th><th>Significado</th><th>Uso</th><th>Ejemplo</th><th>Dominio</th></tr></table></div><div class="row"><button class="btn ghost jl-more">Mostrar más</button><span class="muted small jl-cnt"></span></div></details>'+
   (JLPT.compounds[lvl].length ? '<details class="card"><summary>Palabras compuestas ('+JLPT.compounds[lvl].length+')</summary><div class="jl-scroll"><table>'+JLPT.compounds[lvl].map(function(c,i){ var p = split(c); return '<tr><td class="jp">'+esc(p[0])+'</td><td class="jp">'+esc(p[1])+say(p[1])+'</td><td class="small">'+esc(p[2])+'</td><td>'+dots(lvl+".c."+i)+'</td></tr>'; }).join("")+'</table></div></details>' : '')+
   (JLPT.verbs[lvl].length ? '<details class="card"><summary>Verbos y sus formas ('+JLPT.verbs[lvl].length+')</summary><div class="jl-scroll"><table><tr><th>Verbo</th>'+FORMS.map(function(f){ return '<th>'+esc(f[1].split(" ·")[0])+'</th>'; }).join("")+'<th></th></tr>'+JLPT.verbs[lvl].map(function(_,i){ var v = verb(lvl, i); return '<tr><td class="jp">'+esc(v.w)+'<div class="muted small">'+esc(v.m)+'</div></td>'+FORMS.map(function(f){ return '<td class="jp" style="font-size:15px">'+((v.s && (f[0]==="pot"||f[0]==="vol")) ? '<span class="muted">—</span>' : esc(conj(v, f[0])[0]))+'</td>'; }).join("")+'<td>'+dots(lvl+".v."+i)+'</td></tr>'; }).join("")+'</table></div></details>' : '')+
   CREDITS;
   var list = K, tbl = $(".jl-kt", area);
-  function row(k){ var e = k.ex[0]; return '<tr><td class="jp" style="font-size:24px">'+esc(k.c)+'</td><td class="jp" style="font-size:15px">'+esc(k.on)+'</td><td class="jp" style="font-size:15px">'+esc(k.kun)+'</td><td class="small">'+esc(k.m)+'</td><td class="small">'+(e ? '<span class="jp" style="font-size:15px">'+esc(e[0])+'</span> '+esc(e[1])+say(e[1]) : '')+'</td><td>'+dots(lvl+".k."+k.c)+'</td></tr>'; }
+  function row(k){ var e = k.ex[0]; return '<tr><td class="jp" style="font-size:24px">'+esc(k.c)+'</td><td class="jp" style="font-size:15px">'+esc(k.on)+'</td><td class="jp" style="font-size:15px">'+esc(k.kun)+'</td><td class="small">'+esc(k.m)+'</td><td>'+usoPill(k)+'</td><td class="small">'+(e ? '<span class="jp" style="font-size:15px">'+esc(e[0])+'</span> '+esc(e[1])+say(e[1]) : '')+'</td><td>'+dots(lvl+".k."+k.c)+'</td></tr>'; }
   function more(){ var html = ""; list.slice(shown, shown+STEP).forEach(function(k){ html += row(k); }); tbl.insertAdjacentHTML("beforeend", html); shown = Math.min(list.length, shown+STEP); $(".jl-cnt", area).textContent = shown+" de "+list.length; $(".jl-more", area).classList.toggle("hide", shown >= list.length); }
   $(".jl-more", area).onclick = more;
-  $(".jl-find", area).oninput = function(){ var t = this.value.trim(); list = !t ? K : K.filter(function(k){ return (k.c+k.on+k.kun+k.m).toLowerCase().indexOf(t.toLowerCase()) >= 0; }); $$("tr", tbl).slice(1).forEach(function(r){ r.remove(); }); shown = 0; more(); };
+  function filt(){ var t = $(".jl-find", area).value.trim().toLowerCase(), u = $(".jl-uso", area).value; list = K.filter(function(k){ return (!u || k.uso === u) && (!t || (k.c+k.on+k.kun+k.m).toLowerCase().indexOf(t) >= 0); }); $$("tr", tbl).slice(1).forEach(function(r){ r.remove(); }); shown = 0; more(); }
+  $(".jl-find", area).oninput = filt; $(".jl-uso", area).onchange = filt;
   more();
 }
 

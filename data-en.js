@@ -178,3 +178,14 @@ EN.small = [
  ["I'll let you go — I know you're busy. Thanks for your time!",""],
  ["Let's keep in touch.",""]
 ];
+
+// Sitios de referencia para inglés académico y de congreso: [nombre, url, uso]
+EN.resources = [
+ ["Cambridge Dictionary","https://dictionary.cambridge.org/","Definiciones, ejemplos y pronunciación británica y americana con audio."],
+ ["YouGlish","https://youglish.com/","Escucha cómo pronuncian una palabra técnica en videos reales (charlas, clases)."],
+ ["Manchester Academic Phrasebank","https://www.phrasebank.manchester.ac.uk/","Frases académicas por función: introducir, comparar, concluir, describir métodos."],
+ ["Ludwig","https://ludwig.guru/","Comprueba si una frase suena natural comparándola con textos publicados."],
+ ["Forvo","https://forvo.com/","Pronunciación de nombres propios y términos por hablantes nativos."],
+ ["TED Talks","https://www.ted.com/talks","Modelos de presentación: estructura, ritmo y transiciones (con transcripción)."],
+ ["BBC Learning English","https://www.bbc.co.uk/learningenglish/","Pronunciación, gramática y vocabulario con audio, por niveles."]
+];

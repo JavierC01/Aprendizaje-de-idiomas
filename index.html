@@ -11,27 +11,52 @@
 <nav id="nav">
   <div class="brand">DTE <span>2027</span></div>
   <div class="sub">Japonés y inglés para Yokohama</div>
-  <a href="#hoy">Hoy</a>
-  <h4>Japonés 日本語</h4>
-  <a href="#jlpt">JLPT N5 → N1</a>
-  <a href="#ja-keigo">Keigo 敬語</a>
-  <a href="#ja-frases">Frases de networking</a>
-  <a href="#ja-vocab">Tarjetas (repaso espaciado)</a>
-  <a href="#ja-gram">Gramática N5 → N1</a>
-  <a href="#ja-rol">Simulaciones</a>
-  <a href="#ja-lect">Lecciones y lectura</a>
-  <a href="#ja-sim">Simulacros JLPT</a>
-  <a href="#ja-pron">Pronunciación</a>
-  <a href="#ja-rec">Libros y recursos</a>
-  <h4>Inglés</h4>
-  <a href="#en-pres">Presentación</a>
-  <a href="#en-qa">Preguntas (Q&amp;A)</a>
-  <a href="#en-vocab">Academic vocabulary</a>
-  <a href="#en-err">Errores frecuentes</a>
-  <a href="#en-pron">Pronunciación</a>
-  <a href="#en-speak">Speaking</a>
-  <h4>Seguimiento</h4>
-  <a href="#progreso">Progreso y ajustes</a>
+  <div class="today" id="side-hoy"><a href="#hoy" class="today-h">Hoy</a><div id="side-hoy-b"></div></div>
+  <details class="grp" data-g="jlpt"><summary>Preparación JLPT</summary>
+    <h5>Estudio</h5>
+    <a href="#jlpt">Ruta N5 → N1 (kanji y vocabulario)</a>
+    <a href="#ja-gram">Gramática N5 → N1</a>
+    <a href="#ja-lect">Lecciones y lectura</a>
+    <a href="#ja-lx">Lecturas por estructura</a>
+    <h5>Repaso</h5>
+    <a href="#ja-vocab">Tarjetas (repaso espaciado)</a>
+    <h5>Examen</h5>
+    <a href="#ja-sim">Simulacros JLPT</a>
+  </details>
+  <details class="grp" data-g="net"><summary>Frases de networking</summary>
+    <a href="#ja-frases">Frases y autopresentación</a>
+    <a href="#ja-keigo">Keigo 敬語</a>
+    <a href="#ja-rol">Simulaciones de conversación</a>
+  </details>
+  <details class="grp" data-g="pron"><summary>Pronunciación</summary>
+    <a href="#ja-pron">Japonés · moras especiales</a>
+    <a href="#en-pron">Inglés · acento y small talk</a>
+  </details>
+  <details class="grp" data-g="rec"><summary>Recursos</summary>
+    <a href="#rec-libros">Libros (carpeta Japones)</a>
+    <a href="#ja-rec">Sitios de japonés y JLPT</a>
+    <a href="#rec-en">Sitios de inglés</a>
+    <a href="#rec-viaje">Sitios para el viaje</a>
+  </details>
+  <details class="grp" data-g="via"><summary>Japonés para viajeros</summary>
+    <a href="#via-saludos">Saludar y agradecer</a>
+    <a href="#via-comida">Restaurante y konbini</a>
+    <a href="#via-indicaciones">Pedir indicaciones</a>
+    <a href="#via-transporte">Bus, tren y shinkansen</a>
+    <a href="#via-ayuda">Ayuda y emergencias</a>
+    <a href="#via-repaso">Repaso: ¿qué te dijeron?</a>
+  </details>
+  <details class="grp" data-g="en"><summary>Inglés</summary>
+    <h5>Congreso</h5>
+    <a href="#en-pres">Presentación</a>
+    <a href="#en-qa">Preguntas (Q&amp;A)</a>
+    <a href="#en-speak">Speaking</a>
+    <h5>Idioma</h5>
+    <a href="#en-vocab">Academic vocabulary</a>
+    <a href="#en-err">Errores frecuentes</a>
+    <a href="#en-pron">Pronunciación</a>
+  </details>
+  <a href="#progreso" class="solo">Progreso y ajustes</a>
 </nav>
 <main>
   <div class="top"><h1 id="title">Hoy</h1>
@@ -47,6 +72,7 @@
 <script src="jlpt.js"></script>
 <script src="data-ja.js"></script>
 <script src="data-en.js"></script>
+<script src="data-viaje.js"></script>
 <script src="data-gram-n5.js"></script>
 <script src="data-gram-n4.js"></script>
 <script src="data-gram-n3.js"></script>
@@ -63,6 +89,11 @@
 <script src="data-lec-n2.js"></script>
 <script src="data-lec-n1.js"></script>
 <script src="data-vocab.js"></script>
+<script src="data-lx-n5.js"></script>
+<script src="data-lx-n4.js"></script>
+<script src="data-lx-n3.js"></script>
+<script src="data-lx-n2.js"></script>
+<script src="data-lx-n1.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

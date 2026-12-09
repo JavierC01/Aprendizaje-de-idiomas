@@ -2,7 +2,7 @@
 "use strict";
 var DTE = new Date(2027,2,7);
 var KEY = "dte-estudio-v1";
-var DEF = {srs:{},log:{},stats:{},settings:{rate:0.95,newPerDay:12,mode:"prod",voice_ja:"",voice_en:"",theme:"system",palette:"clasica",customA:"#c8402f",customB:"#24407a",furi:false,gLvl:"N5",rLvl:"N5",rId:""},readDone:{},keigo:{},lessons:{},sims:{},notes:{script:"",talkMin:15},timerStart:0};
+var DEF = {srs:{},log:{},stats:{},settings:{rate:0.95,newPerDay:12,mode:"prod",voice_ja:"",voice_en:"",theme:"system",palette:"clasica",customA:"#c8402f",customB:"#24407a",furi:false,gLvl:"N5",rLvl:"N5",rId:"",goalMin:150,romaji:true,viaFuri:true,navOpen:{}},readDone:{},keigo:{},lessons:{},sims:{},notes:{script:"",talkMin:15},timerStart:0};
 var S;
 try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { S = {}; }
 Object.keys(DEF).forEach(function(k){ if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(DEF[k])); });
@@ -96,6 +96,7 @@ function sessionTick(){
   $("#tmin").textContent = Math.floor(d.min + extra) + " min hoy";
   $("#tbtn").textContent = running ? "Pausar sesión" : "Iniciar sesión";
   $("#tbtn").classList.toggle("on", running);
+  if (window.updateSide) updateSide();
 }
 $("#tbtn").onclick = function(){
   if (S.timerStart){ var m = (Date.now()-S.timerStart)/60000; day(dkey(new Date(S.timerStart))).min += Math.min(m, 240); S.timerStart = 0; toast("Sesión guardada"); }
@@ -112,7 +113,7 @@ var DECKS = {
   "en-vocab":{name:"Academic vocabulary",lang:"en-US",cards:EN.vocab.map(function(v,i){ return {id:"ev"+i, jp:v[0], es:v[1], ex:v[2]}; })}
 };
 // Mazos de vocabulario JLPT por nivel (data-vocab.js)
-["N5","N4","N3","N2","N1"].forEach(function(l){ if (window.VOCAB && VOCAB[l]) DECKS["jlpt-"+l.toLowerCase()] = {name:"Vocabulario "+l, lang:"ja-JP", cards:VOCAB[l].map(function(w,i){ var p = w.split("|"); return {id:"v"+l+"-"+i, jp:p[0], read:p[1] === p[0] ? "" : p[1], es:p[2]}; })}; });
+["N5","N4","N3","N2","N1"].forEach(function(l){ if (window.VOCAB && VOCAB[l]) DECKS["jlpt-"+l.toLowerCase()] = {name:"Vocabulario "+l, lang:"ja-JP", cards:VOCAB[l].map(function(w,i){ var p = w.split("|"); return p[3] ? null : {id:"v"+l+"-"+i, jp:p[0], read:p[1] === p[0] ? "" : p[1], es:p[2]}; }).filter(Boolean)}; });
 function srsRate(id, q){
   var c = S.srs[id] || {ef:2.5, iv:0, reps:0, due:0}, now = Date.now();
   if (q === 0){ c.reps = 0; c.iv = 0; c.due = now + 10*60000; c.ef = Math.max(1.3, c.ef - .2); }
@@ -163,15 +164,15 @@ function gram(l){ return (window.GRAM && window.GRAM[l]) || []; }
 function gramById(id){ for (var i=0;i<GL.length;i++){ var g = gram(GL[i]); for (var j=0;j<g.length;j++) if (g[j].id === id) return {g:g[j], lvl:GL[i]}; } return null; }
 function plainJa(s){ return String(s).replace(/\{[^}]*\}/g,"").replace(/[\[\]]/g,""); }
 function jaHtml(s){ return rubyHtml(s).replace(/\[/g,'<b class="gk">').replace(/\]/g,'</b>'); }
-function structHtml(s){ return esc(s).replace(/\[/g,'<b class="gk">').replace(/\]/g,'</b>'); }
+function structHtml(s){ return jaHtml(s); }
 function mixOpts(o, a){ var idx = shuffle(o.map(function(_,k){ return k; })); return {o:idx.map(function(k){ return o[k]; }), a:idx.indexOf(a)}; }
 function readCount(g){ var n = 0; (g.r||[]).forEach(function(_,k){ if (S.readDone[g.id+"-"+k]) n++; }); return n; }
 
 // ---------- Plan nocturno ----------
 var FOCUS = [
-  {n:"Domingo · repaso ligero", a:["Repaso ligero de la semana (tarjetas)","#ja-vocab"], b:["Lectura N2 a tu ritmo (Sō-matome N2 読解)","#ja-rec"], c:"#en-vocab"},
+  {n:"Domingo · repaso ligero", a:["Repaso ligero de la semana (tarjetas)","#ja-vocab"], b:["Lectura N2 a tu ritmo (Sō-matome N2 読解)","#rec-libros"], c:"#en-vocab"},
   {n:"Lunes · keigo", a:["Keigo: transformar 10 frases","#ja-keigo"], b:["Simulación: tarjetas y presentación personal","#ja-rol"], c:"#en-pres"},
-  {n:"Martes · gramática", a:["Gramática: siguiente lección de tu nivel","#ja-lect"], b:["Libro: Shin Kanzen Master N3, una unidad","#ja-rec"], c:"#en-qa"},
+  {n:"Martes · gramática", a:["Gramática: siguiente lección de tu nivel","#ja-lect"], b:["Libro: Shin Kanzen Master N3, una unidad","#rec-libros"], c:"#en-qa"},
   {n:"Miércoles · vocabulario técnico", a:["Tarjetas nuevas de vocabulario técnico","#ja-vocab"], b:["Lección del día: estudio, práctica y lectura","#ja-lect"], c:"#en-vocab"},
   {n:"Jueves · keigo y preguntas", a:["Keigo: detectar errores","#ja-keigo"], b:["Simulación: preguntas tras tu charla","#ja-rol"], c:"#en-qa"},
   {n:"Viernes · pronunciación", a:["Pronunciación: 特殊拍 y shadowing","#ja-pron"], b:["Simulación: recepción y correo de seguimiento","#ja-rol"], c:"#en-err"},
@@ -207,7 +208,7 @@ V["hoy"] = function(el){
    (g ? '<p><span class="pill">Gramática '+gl+'</span> <b class="jp">'+esc(g.p)+'</b> — '+esc(g.m)+'<br><span class="jp'+(S.settings.furi?"":" nofuri")+'">'+jaHtml(g.x)+'</span>'+sayBtn(plainJa(g.x))+'<br><span class="muted small">'+esc(g.t)+'</span></p>' : '')+
    '<p><span class="pill">Q&amp;A</span> Responde en voz alta en 45 s: <b>'+esc(hq)+'</b>'+sayBtn(hq,"en-US")+'</p><div id="cd"></div></div>';
   $("#blocks").innerHTML = blocks(now).map(function(b){ var p = b[0][0] === "p", on = !!d.done[b[0]]; return '<div class="block'+(p?" pause":"")+(on?" done":"")+'">'+(p ? '<span style="width:20px"></span>' : '<input type="checkbox" data-b="'+b[0]+'"'+(on?" checked":"")+'>')+'<span class="h">'+b[1]+'</span><span class="d">'+esc(b[2])+'</span>'+(b[3] ? '<a class="btn ghost" href="'+b[3]+'">Ir</a>' : "")+'</div>'; }).join("");
-  $$("#blocks input").forEach(function(c){ c.onchange = function(){ if (c.checked) d.done[c.dataset.b] = 1; else delete d.done[c.dataset.b]; save(); c.closest(".block").classList.toggle("done", c.checked); }; });
+  $$("#blocks input").forEach(function(c){ c.onchange = function(){ if (c.checked) d.done[c.dataset.b] = 1; else delete d.done[c.dataset.b]; save(); c.closest(".block").classList.toggle("done", c.checked); updateSide(); }; });
   countdown($("#cd"), 45);
 };
 
@@ -345,6 +346,72 @@ V["ja-gram"] = function(el){
     $(".qa", el).onclick = function(){ quiz($("#gz"), shuffle(E).slice(0,8).map(clozeItem).filter(Boolean), "grammar"); };
   }
   $("#g-find").oninput = draw;
+  draw();
+};
+
+// ---------- Lecturas por estructura (data-lx-nX.js) ----------
+// Texto con [texto@clave]: la clave es el nombre de la estructura en data-gl-nX.js; al hacer clic se abre el panel lateral.
+// Los kanji del nivel (data-kanji.js) se resaltan y también abren su ficha en el panel.
+var KINFO = null;
+function kanjiInfo(c){
+  if (!KINFO){ KINFO = {}; var K = (window.JLPT && JLPT.kanji) || {}, U = (window.JLPT && JLPT.kanjiUso) || {nombre:"", arcaico:""};
+    GL.forEach(function(l){ (K[l] || []).forEach(function(s){ var p = s.split("|"); KINFO[p[0]] = {c:p[0], on:p[1], kun:p[2], m:p[3], lvl:l, ex:p[4] ? p[4].split("^").map(function(e){ return e.split("~"); }) : [], uso:U.arcaico.indexOf(p[0]) >= 0 ? "arcaico" : U.nombre.indexOf(p[0]) >= 0 ? "nombre" : "comun"}; }); }); }
+  return KINFO[c];
+}
+function lxKanjiSet(l){ var o = {}; ((window.JLPT && JLPT.kanji && JLPT.kanji[l]) || []).forEach(function(s){ o[s.charAt(0)] = 1; }); return o; }
+function lxRuby(s, ks){
+  function hl(t){ return t.split("").map(function(ch){ return ks[ch] ? '<span class="lx-k" data-k="'+ch+'">'+ch+'</span>' : ch; }).join(""); }
+  return esc(s).replace(/([一-鿿々〆ヶ]+)\{([^}]+)\}|([一-鿿々〆ヶ])/g, function(m, k, r, one){ return one ? hl(one) : '<ruby>'+hl(k)+'<rt>'+r+'</rt></ruby>'; });
+}
+function lxHtml(f, ks){
+  var out = "", last = 0, re = /\[([^\]@]+)@([^\]]+)\]/g, m;
+  while ((m = re.exec(f))){ out += lxRuby(f.slice(last, m.index), ks) + '<span class="lx-g" data-g="'+esc(m[2])+'">'+lxRuby(m[1], ks)+'</span>'; last = re.lastIndex; }
+  return out + lxRuby(f.slice(last), ks);
+}
+function lxPlain(f){ return plainJa(f.replace(/\[([^\]@]+)@[^\]]+\]/g, "$1")); }
+function gFind(key, l){ var order = [l].concat(GL.filter(function(x){ return x !== l; })); for (var i=0;i<order.length;i++){ var E = gEntries(order[i]); for (var j=0;j<E.length;j++) if (E[j].p === key) return E[j]; } return null; }
+function drawer(){ var d = $("#lx-drawer"); if (!d){ d = document.createElement("aside"); d.id = "lx-drawer"; d.className = "drawer"; document.body.appendChild(d); d.addEventListener("click", function(ev){ if (ev.target.closest(".x")) closeDrawer(); var b = ev.target.closest("[data-les]"); if (b){ var p = b.dataset.les.split(":"); closeDrawer(); goLesson(p[0], +p[1]); } }); } return d; }
+function closeDrawer(){ var d = $("#lx-drawer"); if (d) d.classList.remove("open"); $$(".lx-g.on").forEach(function(x){ x.classList.remove("on"); }); }
+function showGram(e){
+  var d = drawer();
+  d.innerHTML = '<button class="x" title="Cerrar">×</button><span class="pill">'+e.lvl+' · Lección '+(e.les+1)+'</span><h3>'+esc(e.p)+'</h3><p><b>'+esc(e.m)+'</b></p>'+
+    (e.u.length ? '<div class="g-sec"><h4>Uso</h4><ul>'+e.u.map(function(u){ return '<li>'+esc(u)+'</li>'; }).join("")+'</ul></div>' : '')+
+    (e.f ? '<div class="g-sec"><h4>Estructura básica</h4><p class="jp g-f">'+structHtml(e.f)+'</p></div>' : '')+
+    (e.x ? '<div class="g-sec"><h4>Ejemplo</h4><p class="jp g-x">'+jaHtml(e.x)+sayBtn(plainJa(e.x))+'</p><p class="muted">'+esc(e.t)+'</p></div>' : '')+
+    '<div class="row"><button class="btn ghost" data-les="'+e.lvl+':'+e.les+'">Ir a la lección '+(e.les+1)+' →</button><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+e.lvl.toLowerCase()+'-grammar-list/">Lista '+e.lvl+' en jlptsensei</a></div>';
+  d.classList.add("open"); d.scrollTop = 0;
+}
+function showKanji(k){
+  var d = drawer(), U = {comun:"Uso común", nombre:"Nombre propio", arcaico:"Arcaico / raro"};
+  d.innerHTML = '<button class="x" title="Cerrar">×</button><span class="pill">Kanji '+k.lvl+'</span> <span class="pill uso-'+k.uso+'">'+U[k.uso]+'</span><div class="jp" style="font-size:64px;line-height:1.2;margin:8px 0">'+esc(k.c)+'</div><p><b>'+esc(k.m)+'</b></p><p class="jp" style="font-size:16px">音: '+esc(k.on)+'<br>訓: '+esc(k.kun)+'</p>'+
+    (k.ex.length ? '<div class="g-sec"><h4>Palabras</h4>'+k.ex.map(function(x){ return '<div><span class="jp" style="font-size:17px">'+esc(x[0])+'</span> <span class="read">'+esc(x[1])+'</span>'+sayBtn(x[1])+'<div class="muted small">'+esc(x[2])+'</div></div>'; }).join("")+'</div>' : '');
+  d.classList.add("open"); d.scrollTop = 0;
+}
+V["ja-lx"] = function(el){
+  el.innerHTML = '<p class="muted small">Cinco lecturas por nivel. Las <span class="lx-g">estructuras gramaticales</span> están resaltadas: haz clic para ver su estructura y uso en el panel lateral. Los <b class="lx-k">kanji del nivel</b> van en color; haz clic para ver su ficha.</p>'+
+    '<div class="chips" id="xv"></div><div class="chips" id="xl"></div><div class="row"><label class="switch"><input type="checkbox" id="x-furi"'+(S.settings.furi?" checked":"")+'> Furigana</label><label class="switch"><input type="checkbox" id="x-kan"'+(S.settings.lxNoK?"":" checked")+'> Resaltar kanji del nivel</label><label class="switch"><input type="checkbox" id="x-tr"> Traducción</label></div><div id="xz"></div><div id="xq"></div>';
+  function draw(){
+    var l = S.settings.lxLvl || "N5", R = (window.LECTX && LECTX[l]) || [], k = Math.min(S.settings.lxK || 0, R.length - 1), r = R[k], ks = lxKanjiSet(l);
+    closeDrawer();
+    $("#xv").innerHTML = GL.map(function(x){ var n = ((window.LECTX && LECTX[x]) || []).filter(function(_, i){ return S.readDone["lx-"+x+"-"+i]; }).length; return '<button class="chip'+(x===l?" on":"")+'" data-l="'+x+'">'+x+' <span class="small">'+n+'/5</span></button>'; }).join("");
+    $$("#xv .chip").forEach(function(b){ b.onclick = function(){ S.settings.lxLvl = b.dataset.l; S.settings.lxK = 0; save(); draw(); }; });
+    $("#xl").innerHTML = R.map(function(x, i){ return '<button class="chip'+(i===k?" on":"")+'" data-i="'+i+'">'+(S.readDone["lx-"+l+"-"+i]?"✓ ":"")+(i+1)+'. <span class="jp" style="font-size:14px">'+esc(x.t)+'</span></button>'; }).join("");
+    $$("#xl .chip").forEach(function(b){ b.onclick = function(){ S.settings.lxK = +b.dataset.i; save(); draw(); }; });
+    if (!r){ $("#xz").innerHTML = '<p class="muted">Sin lecturas para este nivel.</p>'; $("#xq").innerHTML = ""; return; }
+    var used = {}; r.p.forEach(function(p){ (p.match(/@[^\]]+\]/g) || []).forEach(function(m){ used[m.slice(1, -1)] = 1; }); });
+    $("#xz").innerHTML = '<div class="card"><h3 class="jp" style="margin-top:0;font-size:24px">'+esc(r.t)+'</h3><div class="lx-legend"><span>'+Object.keys(used).length+' estructuras '+l+'</span><span>'+r.p.length+' párrafos</span><button class="say" data-say="'+esc(r.p.map(lxPlain).join(""))+'" data-lang="ja-JP">▶ Leer todo</button></div>'+
+      '<div class="rd-text lx-text'+(S.settings.furi?"":" nofuri")+(S.settings.lxNoK?" nok":"")+'">'+r.p.map(function(p, i){ return '<p>'+lxHtml(p, ks)+sayBtn(lxPlain(p))+'<span class="lx-tr muted small'+($("#x-tr").checked?"":" hide")+'" style="display:block;font-family:system-ui;line-height:1.5;margin-top:4px">'+esc(r.e[i] || "")+'</span></p>'; }).join("")+'</div></div>';
+    $("#xq").innerHTML = '<div class="row"><button class="btn" id="x-go">Preguntas de comprensión ('+r.q.length+')</button></div><div id="xqz"></div>';
+    $("#x-go").onclick = function(){ quiz($("#xqz"), r.q.map(function(x){ var m = mixOpts(x.slice(1, 4), x[4]); return {q:'<p><b>'+esc(x[0])+'</b></p>', o:m.o, a:m.a}; }), "reading", null, null, function(ok, n){ if (ok >= Math.ceil(n/2) && !S.readDone["lx-"+l+"-"+k]){ S.readDone["lx-"+l+"-"+k] = 1; save(); toast("Lectura completada"); } }); };
+    $(".lx-text", el).onclick = function(ev){
+      var g = ev.target.closest(".lx-g"), kk = ev.target.closest(".lx-k");
+      if (!g && kk && !S.settings.lxNoK){ var info = kanjiInfo(kk.dataset.k); if (info) showKanji(info); return; }
+      if (g){ var e = gFind(g.dataset.g, l); $$(".lx-g.on").forEach(function(x){ x.classList.remove("on"); }); if (e){ g.classList.add("on"); showGram(e); } }
+    };
+  }
+  $("#x-furi").onchange = function(){ S.settings.furi = this.checked; save(); $(".lx-text", el) && $(".lx-text", el).classList.toggle("nofuri", !this.checked); };
+  $("#x-kan").onchange = function(){ S.settings.lxNoK = !this.checked; save(); $(".lx-text", el) && $(".lx-text", el).classList.toggle("nok", !this.checked); };
+  $("#x-tr").onchange = function(){ var on = this.checked; $$(".lx-tr", el).forEach(function(x){ x.classList.toggle("hide", !on); }); };
   draw();
 };
 
@@ -491,9 +558,71 @@ V["ja-pron"] = function(el){
   round();
 };
 
-V["ja-rec"] = function(el){
-  el.innerHTML = '<div class="card"><h3 style="margin-top:0">Tus libros (carpeta Japones)</h3><p class="muted small">Se abren en el navegador porque la app está dentro de la misma carpeta.</p><table>'+JA.books.map(function(b){ return '<tr><td><a href="../'+encodeURIComponent(b[0])+'" target="_blank">'+esc(b[0].replace(/^\(日本語総まとめ\).*? - /,""))+'</a></td><td class="small">'+esc(b[1])+'</td></tr>'; }).join("")+'</table></div><div class="card"><h3 style="margin-top:0">Sitios de referencia</h3><table>'+JA.resources.map(function(r){ return '<tr><td><a href="'+r[1]+'" target="_blank">'+esc(r[0])+'</a></td><td class="small">'+esc(r[2])+'</td></tr>'; }).join("")+'</table></div>';
+// ---------- Recursos: libros y sitios por tema ----------
+function siteTable(list){ return '<table>'+list.map(function(r){ return '<tr><td><a href="'+r[1]+'" target="_blank">'+esc(r[0])+'</a></td><td class="small">'+esc(r[2])+'</td></tr>'; }).join("")+'</table>'; }
+V["rec-libros"] = function(el){
+  el.innerHTML = '<div class="card"><h3 style="margin-top:0">Tus libros (carpeta Japones)</h3><p class="muted small">Se abren en el navegador porque la app está dentro de la misma carpeta.</p><table>'+JA.books.map(function(b){ return '<tr><td><a href="../'+encodeURIComponent(b[0])+'" target="_blank">'+esc(b[0].replace(/^\(日本語総まとめ\).*? - /,""))+'</a></td><td class="small">'+esc(b[1])+'</td></tr>'; }).join("")+'</table></div>';
 };
+V["ja-rec"] = function(el){
+  el.innerHTML = '<div class="card"><h3 style="margin-top:0">Sitios de japonés y JLPT</h3>'+siteTable(JA.resources)+'</div><p class="muted small">Tus libros en PDF están en <a href="#rec-libros">Recursos → Libros</a>.</p>';
+};
+V["rec-en"] = function(el){
+  el.innerHTML = '<div class="card"><h3 style="margin-top:0">Sitios de inglés académico</h3>'+siteTable(EN.resources)+'</div>';
+};
+V["rec-viaje"] = function(el){
+  el.innerHTML = '<div class="card"><h3 style="margin-top:0">Sitios para el viaje</h3>'+siteTable(VIAJE.resources)+'<p class="muted small">Las frases para moverte en Japón están en <a href="#via-saludos">Japonés para viajeros</a>.</p></div>';
+};
+
+// ---------- Japonés para viajeros ----------
+function viaSay(j){ return plainJa(j).replace(/\s*\/\s*/g,"、").replace(/〜/g,"").replace(/〇〇/g,"ルイス"); }
+function viaRow(x){ var ro = S.settings.romaji; return '<tr><td class="via-j"><span class="jp">'+rubyHtml(x[0])+'</span>'+sayBtn(viaSay(x[0]))+(ro ? '<div class="via-ro">'+esc(x[1])+'</div>' : '')+'</td><td>'+esc(x[2])+(x[3] ? '<div class="muted small">'+esc(x[3])+'</div>' : '')+'</td></tr>'; }
+function viaOpts(x, pool){ var o = [x[2]]; shuffle(pool).forEach(function(y){ if (o.length < 4 && o.indexOf(y[2]) < 0) o.push(y[2]); }); return mixOpts(o, 0); }
+function viaToggles(){ return '<div class="row"><label class="switch"><input type="checkbox" id="via-ro"'+(S.settings.romaji?" checked":"")+'> Romaji</label><label class="switch"><input type="checkbox" id="via-fu"'+(S.settings.viaFuri?" checked":"")+'> Furigana</label></div>'; }
+function viaBind(){
+  $("#via-ro").onchange = function(){ S.settings.romaji = this.checked; save(); rerender(); };
+  $("#via-fu").onchange = function(){ S.settings.viaFuri = this.checked; save(); rerender(); };
+}
+VIAJE.forEach(function(T){
+  V["via-"+T.id] = function(el){
+    var ro = S.settings.romaji;
+    var sec = function(h, sub, list){ return list.length ? '<div class="card"><h3 style="margin-top:0">'+h+'</h3><p class="muted small">'+sub+'</p><table class="via-t">'+list.map(viaRow).join("")+'</table></div>' : ''; };
+    el.innerHTML = '<div class="card hero"><div class="big">'+T.i+' '+esc(T.t)+'</div><div>'+esc(T.intro)+'</div></div>'+viaToggles()+
+      '<div class="'+(S.settings.viaFuri?"":"nofuri")+'">'+
+      sec("Para decir","Pulsa ▶ para escuchar y repite en voz alta.",T.d)+
+      sec("Lo que vas a oír","Frases que te dirán y cómo responder.",T.o)+
+      (T.v.length ? '<div class="card"><h3 style="margin-top:0">Carteles que verás</h3><div class="via-signs">'+T.v.map(function(x){ return '<div class="via-sign"><b class="jp">'+rubyHtml(x[0])+'</b>'+sayBtn(viaSay(x[0]))+(ro ? '<div class="via-ro">'+esc(x[1])+'</div>' : '')+'<div>'+esc(x[2])+'</div>'+(x[3] ? '<div class="muted small">'+esc(x[3])+'</div>' : '')+'</div>'; }).join("")+'</div></div>' : '')+
+      '<div class="card"><h3 style="margin-top:0">Consejos</h3><ul>'+T.tips.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join("")+'</ul></div>'+
+      '<h3>Practica: ¿qué significa?</h3><div id="via-q"></div></div>';
+    viaBind();
+    var all = T.d.concat(T.o, T.v);
+    quiz($("#via-q"), shuffle(all).slice(0,10).map(function(x){ var m = viaOpts(x, all); return {q:'<p class="jp big">'+rubyHtml(x[0])+sayBtn(viaSay(x[0]))+'</p>'+(ro ? '<p class="via-ro">'+esc(x[1])+'</p>' : ''), o:m.o, a:m.a, e:esc(x[3] || "")}; }), "viaje");
+  };
+});
+V["via-repaso"] = function(el){
+  var heard = []; VIAJE.forEach(function(T){ heard = heard.concat(T.o); });
+  el.innerHTML = '<div class="card"><b>Entrena el oído.</b> Escucha frases que te dirán en tiendas, restaurantes, estaciones y en la calle, y elige qué significan. El texto aparece después de responder.</div><div id="via-q"></div>';
+  quiz($("#via-q"), shuffle(heard).slice(0,12).map(function(x){ var m = viaOpts(x, heard), t = viaSay(x[0]); return {q:'<p>'+sayBtn(t, "ja-JP", "▶ Escuchar")+' <button class="say" data-say="'+esc(t)+'" data-lang="ja-JP" data-rate="0.7">Lento</button></p>', o:m.o, a:m.a, e:'<span class="jp">'+rubyHtml(x[0])+'</span> <span class="via-ro">'+esc(x[1])+'</span>'+(x[3] ? '<br><span class="muted small">'+esc(x[3])+'</span>' : '')}; }), "viaje-oido");
+};
+
+// ---------- Barra lateral: resumen de hoy y secciones desplegables ----------
+function sideBar(lbl, v, max, unit){ var p = Math.min(100, Math.round(v/max*100)); return '<div class="today-m"><div><span>'+lbl+'</span><b>'+(unit === "%" ? v+"%" : v+' / '+max+unit)+'</b></div><div class="pbar"><i style="width:'+p+'%"></i></div></div>'; }
+window.updateSide = function(){
+  var b = $("#side-hoy-b"); if (!b) return;
+  var now = new Date(), left = Math.ceil((DTE - new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5), d = day();
+  var bl = blocks(now).filter(function(x){ return x[0][0] !== "p"; }), done = bl.filter(function(x){ return d.done[x[0]]; }).length, nx = bl.filter(function(x){ return !d.done[x[0]]; })[0];
+  var min = Math.floor(d.min + (S.timerStart ? (Date.now()-S.timerStart)/60000 : 0)), goal = S.settings.goalMin || 150;
+  var js = window.JLPTStatus ? JLPTStatus() : null;
+  b.innerHTML = '<div class="today-d">'+(left > 0 ? '<b>'+left+'</b> días para DTE' : '<b>¡Ya es DTE!</b>')+'</div>'+
+    '<div class="today-f">'+esc(FOCUS[now.getDay()].n)+'</div>'+
+    (nx ? '<a class="today-nx" href="'+(nx[3] || "#hoy")+'" title="Siguiente bloque del plan de hoy"><span>'+nx[1].split("–")[0]+'</span>'+esc(nx[2])+'</a>' : '<div class="today-nx good">✓ Plan de hoy completo</div>')+
+    sideBar("Minutos", min, goal, " min")+sideBar("Bloques del plan", done, bl.length, "")+
+    (js ? sideBar("JLPT · "+(js.cur === "kana" ? "kana" : js.cur)+" → "+js.goal, js.pct, 100, "%") : "");
+};
+window.navSync = function(){
+  var o = S.settings.navOpen || (S.settings.navOpen = {});
+  $$("#nav details.grp").forEach(function(g){ if (!g.open && (o[g.dataset.g] || $("a.on", g))){ g._auto = true; g.open = true; } });
+};
+$$("#nav details.grp").forEach(function(g){ g.addEventListener("toggle", function(){ if (g._auto){ g._auto = false; return; } S.settings.navOpen[g.dataset.g] = g.open ? 1 : 0; save(); }); });
 
 // ---------- Simulacros JLPT por nivel ----------
 // Estructura y tiempos: páginas de simulacro de jlptsensei.com (basadas en la muestra oficial).
@@ -505,13 +634,30 @@ var SIMINFO = {
   N2:{sec:[["言語知識（文字・語彙・文法）・読解 · vocabulario, gramática y lectura",105],["聴解 · comprensión auditiva (5 partes)",50]], pass:90, score:[["言語知識",60,19],["読解",60,19],["聴解",60,19]]},
   N1:{sec:[["言語知識（文字・語彙・文法）・読解 · vocabulario, gramática y lectura",110],["聴解 · comprensión auditiva (5 partes)",60]], pass:100, score:[["言語知識",60,19],["読解",60,19],["聴解",60,19]]}
 };
+// Simulacro oficial completo por nivel: archivos de jlptsensei.com/downloads/jlpt-nX-practice-test/ (verificados el 8-12-2026).
+var SIMBASE = "https://jlptsensei.com/wp-content/uploads/2017/10/";
+var SIMFILES = {
+  N5:{sheet:"JLPT-N5-practice-test-answer-sheet-blank.pdf", pre:"JLPT-N5-practice-test-", key:"correct-answer-sheet.pdf", q:4},
+  N4:{sheet:"JLPT-N4-practice-test-blank-answer-sheet.pdf", pre:"JLPT-N4-practice-test-", key:"correct-answer-sheet.pdf", q:4},
+  N3:{sheet:"JLPT-N3-Practice-Test-blank-answer-sheet.pdf", pre:"JLPT-N3-Practice-Test-", key:"correct-answer-sheet.pdf", q:5},
+  N2:{sheet:"JLPT-N2-practice-test-blank-answer-sheet.pdf", pre:"JLPT-N2-practice-test-", key:"correct-answer-sheet.pdf", q:5},
+  N1:{sheet:"JLPT-N1-practice-test-blank-answer-sheet.pdf", pre:"JLPT-N1-practice-test-", key:"correct-answer-sheet.pdf", q:5}
+};
+// Secciones del examen con sus archivos (N5–N3: 3 secciones; N2–N1: 2 secciones)
+function simSections(l){
+  var F = SIMFILES[l], u = function(x){ return SIMBASE+F.pre+x+"-section.pdf"; }, I = SIMINFO[l];
+  var pdf = {v:["Vocabulario 語彙", u("vocabulary")], g:["Gramática 文法", u("grammar")], r:["Lectura 読解", u("reading")], l:["Audición 聴解", u("listening")]};
+  var aud = []; for (var i=1;i<=F.q;i++) aud.push(SIMBASE+l+"Q"+i+".mp3");
+  if (I.sec.length === 3) return [{n:I.sec[0][0], t:I.sec[0][1], f:[pdf.v]}, {n:I.sec[1][0], t:I.sec[1][1], f:[pdf.g, pdf.r]}, {n:I.sec[2][0], t:I.sec[2][1], f:[pdf.l], a:aud}];
+  return [{n:I.sec[0][0], t:I.sec[0][1], f:[pdf.v, pdf.g, pdf.r]}, {n:I.sec[1][0], t:I.sec[1][1], f:[pdf.l], a:aud}];
+}
 function simItems(l){
   var items = [], K = (JLPT && JLPT.kanji && JLPT.kanji[l]) || [], ex = [];
   K.forEach(function(s){ var p = s.split("|"); (p[4]||"").split("^").forEach(function(e){ var w = e.split("~"); if (w.length === 3 && /[一-鿿]/.test(w[0])) ex.push(w); }); });
   ex = shuffle(ex);
   ex.slice(0, 4).forEach(function(w){ var o = [w[1]]; ex.forEach(function(x){ if (o.length < 4 && o.indexOf(x[1]) < 0 && x[1].length === w[1].length) o.push(x[1]); }); ex.forEach(function(x){ if (o.length < 4 && o.indexOf(x[1]) < 0) o.push(x[1]); }); o = shuffle(o);
     items.push({sec:"v", q:'<div class="muted small">文字・語彙 · ¿Cómo se lee la palabra subrayada?</div><p class="jp big"><u>'+esc(w[0])+'</u></p>', o:o, a:o.indexOf(w[1]), e:esc(w[0])+' = '+esc(w[1])+' · '+esc(w[2])}); });
-  var V = shuffle((window.VOCAB && VOCAB[l]) || []).map(function(s){ return s.split("|"); });
+  var V = shuffle((window.VOCAB && VOCAB[l]) || []).map(function(s){ return s.split("|"); }).filter(function(p){ return !p[3]; });
   V.slice(0, 4).forEach(function(w){ var o = [w[2]]; V.forEach(function(x){ if (o.length < 4 && o.indexOf(x[2]) < 0) o.push(x[2]); }); o = shuffle(o);
     items.push({sec:"v", q:'<div class="muted small">文字・語彙 · ¿Qué significa?</div><p class="jp big">'+esc(w[0])+'</p>', o:o, a:o.indexOf(w[2]), e:esc(w[0])+'（'+esc(w[1])+'）'}); });
   shuffle(gEntries(l)).slice(0, 8).forEach(function(e){ var c = clozeItem(e); if (c){ c.sec = "g"; c.q = '<div class="muted small">文法 · Elige lo que va en ＿＿</div>'+c.q.replace(/<p class="muted small">[\s\S]*?<\/p>$/, ""); items.push(c); } });
@@ -523,18 +669,37 @@ function simItems(l){
   return items;
 }
 V["ja-sim"] = function(el){
-  el.innerHTML = '<div class="chips" id="sv"></div><div id="sz"></div>';
+  el.innerHTML = '<p class="muted small">Una pestaña por nivel. En cada una: el simulacro oficial completo de jlptsensei (PDF por sección, audios, cronómetro y clave de respuestas) y un mini simulacro con el contenido de la app.</p><div class="chips" id="sv"></div><div id="sz"></div>';
   function draw(){
-    var l = S.settings.simLvl || "N3", I = SIMINFO[l], H = (S.sims && S.sims[l]) || [];
-    $("#sv").innerHTML = GL.map(function(x){ return '<button class="chip'+(x===l?" on":"")+'" data-l="'+x+'">'+x+'</button>'; }).join("");
+    live.forEach(clearInterval); live = [];
+    var l = S.settings.simLvl || "N3", I = SIMINFO[l], H = (S.sims && S.sims[l]) || [], F = SIMFILES[l], SEC = simSections(l);
+    $("#sv").innerHTML = GL.map(function(x){ return '<button class="chip'+(x===l?" on":"")+'" data-l="'+x+'">Simulacro '+x+'</button>'; }).join("");
     $$("#sv .chip").forEach(function(b){ b.onclick = function(){ S.settings.simLvl = b.dataset.l; save(); draw(); }; });
     $("#sz").innerHTML = '<div class="card"><h3 style="margin-top:0">Examen '+l+': estructura</h3><table>'+I.sec.map(function(s){ return '<tr><td class="jp" style="font-size:15px">'+esc(s[0])+'</td><td>'+s[1]+' min</td></tr>'; }).join("")+'</table>'+
-      '<p class="small">Para aprobar: <b>'+I.pass+' / 180</b> y el mínimo de cada sección: '+I.score.map(function(s){ return esc(s[0])+' '+s[2]+'/'+s[1]; }).join(" · ")+'.</p>'+
-      '<div class="row"><a class="btn" target="_blank" href="https://jlptsensei.com/downloads/jlpt-'+l.toLowerCase()+'-practice-test/">Simulacro '+l+' en PDF con audio (jlptsensei)</a><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+l.toLowerCase()+'-vocabulary-list/">Vocabulario '+l+'</a><a class="btn ghost" target="_blank" href="https://jlptsensei.com/jlpt-'+l.toLowerCase()+'-kanji-list/">Kanji '+l+'</a><a class="btn ghost" target="_blank" href="https://www.jlpt.jp/e/">Sitio oficial JLPT</a></div>'+
-      '<p class="muted small">El PDF de jlptsensei se basa en la muestra oficial: imprímelo y hazlo con los tiempos reales. Aquí tienes además un mini simulacro con el contenido de la app.</p></div>'+
+      '<p class="small">Para aprobar: <b>'+I.pass+' / 180</b> y el mínimo de cada sección: '+I.score.map(function(s){ return esc(s[0])+' '+s[2]+'/'+s[1]; }).join(" · ")+'.</p></div>'+
+      '<div class="card"><h3 style="margin-top:0">Simulacro oficial '+l+' (jlptsensei)</h3><p class="small">Basado en la muestra oficial del JLPT. Imprime los PDF y hazlo como el examen real: sin teléfono, con los tiempos de cada sección y una pausa entre secciones. Necesita internet para abrir los archivos y los audios.</p>'+
+      '<div class="sim-sec"><h4>Antes de empezar</h4><div class="row" style="margin-top:0"><a class="btn ghost" target="_blank" href="'+SIMBASE+F.sheet+'">Hoja de respuestas en blanco (PDF)</a><a class="btn ghost" target="_blank" href="https://jlptsensei.com/downloads/jlpt-'+l.toLowerCase()+'-practice-test/">Página del simulacro</a></div></div>'+
+      SEC.map(function(x, k){ return '<div class="sim-sec"><h4>Sección '+(k+1)+' · <span class="jp" style="font-size:15px">'+esc(x.n)+'</span></h4><div class="row" style="margin-top:0">'+x.f.map(function(f){ return '<a class="btn ghost" target="_blank" href="'+f[1]+'">'+esc(f[0])+' (PDF)</a>'; }).join("")+'<button class="btn" data-sec="'+k+'">Cronómetro '+x.t+' min</button><b class="sim-clk" id="sim-clk-'+k+'"></b></div>'+
+        (x.a ? '<div class="sim-aud">'+x.a.map(function(a, i){ return '<span class="small">問題'+(i+1)+'</span><audio controls preload="none" src="'+a+'"></audio>'; }).join("")+'</div>' : '')+'</div>'; }).join("")+
+      '<div class="sim-sec"><h4>Corregir</h4><div class="row" style="margin-top:0"><a class="btn ghost" target="_blank" href="'+SIMBASE+F.pre+F.key+'">Clave de respuestas (PDF)</a><a class="btn ghost" target="_blank" href="'+SIMBASE+F.pre+'listening-script.pdf">Guion de la audición (PDF)</a></div>'+
+        '<p class="small">Anota tu porcentaje de aciertos en cada parte para estimar la puntuación:</p><div class="row">'+I.score.map(function(x, k){ return '<label class="small jp" style="font-size:14px">'+esc(x[0])+' <input type="number" min="0" max="100" class="sim-pct" data-k="'+k+'" style="width:70px"> %</label>'; }).join("")+'<button class="btn" id="sim-save">Guardar resultado</button></div><p class="small" id="sim-res"></p></div></div>'+
       '<div class="card"><h3 style="margin-top:0">Mini simulacro '+l+' (26 preguntas · 20 min)</h3><p class="small">8 de vocabulario y kanji, 8 de gramática, 4 de lectura y 6 de audio. El resultado se escala a la puntuación del JLPT para orientarte.</p><div class="row"><button class="btn" id="s-go">Empezar</button></div>'+
-      (H.length ? '<h4>Historial</h4><table>'+H.slice(-8).reverse().map(function(h){ return '<tr><td>'+h.d+'</td><td>'+h.s+' / 180</td><td class="'+(h.p?"good":"bad")+'">'+(h.p?"aprobado":"no aprobado")+'</td></tr>'; }).join("")+'</table>' : '')+'</div>';
+      (H.length ? '<h4>Historial</h4><table>'+H.slice(-8).reverse().map(function(h){ return '<tr><td>'+h.d+'</td><td>'+(h.o ? 'Oficial' : 'Mini')+'</td><td>'+h.s+' / 180</td><td class="'+(h.p?"good":"bad")+'">'+(h.p?"aprobado":"no aprobado")+'</td></tr>'; }).join("")+'</table>' : '')+'</div>';
     $("#s-go").onclick = function(){ run(l); };
+    $$("[data-sec]", el).forEach(function(b){ b.onclick = function(){
+      var k = +b.dataset.sec, end = Date.now() + SEC[k].t*60000, c = $("#sim-clk-"+k);
+      live.forEach(clearInterval); live = []; $$(".sim-clk", el).forEach(function(x){ x.textContent = ""; });
+      every(function(){ var r = Math.round((end - Date.now())/1000); c.textContent = r > 0 ? fmt(r) : "¡Tiempo!"; c.classList.toggle("bad", r <= 60); if (r <= 0){ live.forEach(clearInterval); live = []; toast("Terminó el tiempo de la sección "+(k+1)); } }, 1000);
+      c.textContent = fmt(SEC[k].t*60); toast("Sección "+(k+1)+": "+SEC[k].t+" minutos");
+    }; });
+    $("#sim-save").onclick = function(){
+      var v = $$(".sim-pct", el).map(function(i){ return Math.max(0, Math.min(100, +i.value || 0)); });
+      var pts = v.map(function(p, k){ return Math.round(p/100 * I.score[k][1]); }), total = pts.reduce(function(a,b){ return a+b; }, 0);
+      var pass = total >= I.pass && pts.every(function(p, k){ return p >= I.score[k][2]; });
+      S.sims = S.sims || {}; (S.sims[l] = S.sims[l] || []).push({d:dkey(), s:total, p:pass, o:1}); save();
+      toast("Resultado guardado: "+total+" / 180"); draw();
+      $("#sim-res").innerHTML = '<b class="'+(pass?"good":"bad")+'">'+total+' / 180 · '+(pass?"aprobarías":"aún no alcanzas el aprobado")+'</b> (estimación lineal; el JLPT real usa puntuación escalada).';
+    };
   }
   function run(l){
     var items = simItems(l), i = 0, ans = [], I = SIMINFO[l], z = $("#sz"), end = Date.now() + 20*60000;
@@ -621,13 +786,14 @@ V["progreso"] = function(el){
    '<div class="small muted" style="margin-top:14px">Paleta de colores</div><div class="swatches" id="ap-pal">'+Object.keys(PALETTES).map(function(k){ var c = PALETTES[k][isDark()?"d":"l"]; return '<button class="sw'+(S.settings.palette===k?" on":"")+'" data-p="'+k+'"><i style="background:'+c[0]+'"></i><i style="background:'+c[1]+'"></i>'+PALETTES[k].n+'</button>'; }).join("")+'<button class="sw'+(S.settings.palette==="custom"?" on":"")+'" data-p="custom"><i style="background:'+S.settings.customA+'"></i><i style="background:'+S.settings.customB+'"></i>Personalizada</button></div>'+
    '<div class="row" id="ap-custom"'+(S.settings.palette==="custom"?"":' style="display:none"')+'><label class="small">Acento <input type="color" id="ap-a" value="'+S.settings.customA+'"></label><label class="small">Botones y selección <input type="color" id="ap-b" value="'+S.settings.customB+'"></label></div>'+
    '<p class="muted small">«Sistema» sigue el modo claro u oscuro de Windows. La paleta cambia los colores de acento en toda la app, también en la pestaña JLPT.</p></div>'+
-  '<div class="card"><h3 style="margin-top:0">Ajustes</h3><div class="row"><label class="small">Velocidad de voz <input type="range" id="rt" min="0.5" max="1.2" step="0.05" value="'+S.settings.rate+'"></label><span id="rtv" class="small"></span></div><div class="row"><label class="small">Tarjetas nuevas por día y mazo <input type="text" id="np" style="width:70px" value="'+S.settings.newPerDay+'"></label></div><div class="row"><label class="small" style="flex:1">Voz japonesa <select id="vja"></select></label><label class="small" style="flex:1">Voz inglesa <select id="ven"></select></label></div><p class="muted small">Si no aparece una voz japonesa: Windows → Configuración → Hora e idioma → Voz → Agregar voces → Japonés. Edge y Chrome también traen voces en línea.</p></div>'+
+  '<div class="card"><h3 style="margin-top:0">Ajustes</h3><div class="row"><label class="small">Velocidad de voz <input type="range" id="rt" min="0.5" max="1.2" step="0.05" value="'+S.settings.rate+'"></label><span id="rtv" class="small"></span></div><div class="row"><label class="small">Meta diaria de estudio (minutos) <input type="text" id="gm" style="width:70px" value="'+S.settings.goalMin+'"></label></div><div class="row"><label class="small">Tarjetas nuevas por día y mazo <input type="text" id="np" style="width:70px" value="'+S.settings.newPerDay+'"></label></div><div class="row"><label class="small" style="flex:1">Voz japonesa <select id="vja"></select></label><label class="small" style="flex:1">Voz inglesa <select id="ven"></select></label></div><p class="muted small">Si no aparece una voz japonesa: Windows → Configuración → Hora e idioma → Voz → Agregar voces → Japonés. Edge y Chrome también traen voces en línea.</p></div>'+
   '<div class="card"><h3 style="margin-top:0">Copia de seguridad</h3><p class="muted small">Tu progreso vive en este navegador. Exporta cada semana y abre la app siempre de la misma forma (doble clic o iniciar.bat), porque cada forma guarda por separado.</p><div class="row"><button class="btn ex">Exportar progreso</button><label class="btn ghost">Importar<input type="file" id="im" accept=".json" class="hide"></label><button class="btn red rs">Borrar todo</button></div></div>';
   $$("#ap-theme button").forEach(function(b){ b.onclick = function(){ S.settings.theme = b.dataset.t; save(); applyTheme(); rerender(); }; });
   $$("#ap-pal .sw").forEach(function(b){ b.onclick = function(){ S.settings.palette = b.dataset.p; save(); applyTheme(); rerender(); }; });
   ["a","b"].forEach(function(x){ $("#ap-"+x).oninput = function(){ S.settings["custom"+x.toUpperCase()] = this.value; S.settings.palette = "custom"; save(); applyTheme(); }; $("#ap-"+x).onchange = function(){ rerender(); }; });
   $("#rtv").textContent = S.settings.rate + "×";
   $("#rt").oninput = function(){ S.settings.rate = +this.value; $("#rtv").textContent = this.value + "×"; save(); };
+  $("#gm").onchange = function(){ S.settings.goalMin = Math.max(10, parseInt(this.value,10) || 150); save(); updateSide(); toast("Meta guardada"); };
   $("#np").onchange = function(){ S.settings.newPerDay = Math.max(0, parseInt(this.value,10) || 0); save(); toast("Guardado"); };
   function fill(sel, two){ var list = voices.filter(function(v){ return v.lang.toLowerCase().indexOf(two) === 0; }); sel.innerHTML = list.length ? list.map(function(v){ return '<option'+(v.name===S.settings["voice_"+two]?" selected":"")+'>'+esc(v.name)+'</option>'; }).join("") : '<option>(ninguna instalada)</option>'; sel.onchange = function(){ S.settings["voice_"+two] = sel.value; save(); speak(two==="ja"?"こんにちは。よろしくお願いいたします。":"Hello, nice to meet you.", two==="ja"?"ja-JP":"en-US"); }; }
   fill($("#vja"),"ja"); fill($("#ven"),"en");
@@ -637,11 +803,12 @@ V["progreso"] = function(el){
 };
 
 // ---------- Router ----------
-var TITLES = {"hoy":"Hoy","ja-keigo":"Keigo 敬語","ja-frases":"Frases de networking","ja-vocab":"Tarjetas de repaso","ja-gram":"Gramática N5 → N1","ja-rol":"Simulaciones","ja-lect":"Lecciones y lectura 読解","ja-sim":"Simulacros JLPT 模擬試験","ja-pron":"Pronunciación 発音","ja-rec":"Libros y recursos","en-pres":"Presentación oral","en-qa":"Preguntas y respuestas","en-vocab":"Academic vocabulary","en-err":"Errores frecuentes","en-pron":"Pronunciación en inglés","en-speak":"Speaking","progreso":"Progreso y ajustes"};
+var TITLES = {"hoy":"Hoy","ja-keigo":"Keigo 敬語","ja-frases":"Frases de networking","ja-vocab":"Tarjetas de repaso","ja-gram":"Gramática N5 → N1","ja-rol":"Simulaciones","ja-lect":"Lecciones y lectura 読解","ja-lx":"Lecturas por estructura 読み物","ja-sim":"Simulacros JLPT 模擬試験","ja-pron":"Pronunciación 発音","ja-rec":"Sitios de japonés y JLPT","rec-libros":"Libros","rec-en":"Sitios de inglés","rec-viaje":"Sitios para el viaje","via-repaso":"Viajeros · ¿qué te dijeron?","en-pres":"Presentación oral","en-qa":"Preguntas y respuestas","en-vocab":"Academic vocabulary","en-err":"Errores frecuentes","en-pron":"Pronunciación en inglés","en-speak":"Speaking","progreso":"Progreso y ajustes"};
+VIAJE.forEach(function(T){ TITLES["via-"+T.id] = "Viajeros · "+T.t; });
 function route(){
-  live.forEach(clearInterval); live = []; if (window.speechSynthesis) speechSynthesis.cancel();
+  closeDrawer(); live.forEach(clearInterval); live = []; if (window.speechSynthesis) speechSynthesis.cancel();
   var r = location.hash.slice(1); if (!V[r]) r = "hoy";
-  $$("#nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#"+r); });
+  $$("#nav details a, #nav a.solo").forEach(function(a){ a.classList.toggle("on", a.getAttribute("href") === "#"+r); }); navSync(); updateSide();
   $("#title").textContent = TITLES[r]; document.title = TITLES[r] + " · Estudio DTE";
   var el = $("#view"); el.innerHTML = ""; V[r](el); window.scrollTo(0,0); sessionTick();
 }
